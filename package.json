@@ -38,14 +38,14 @@
     "react": { "optional": true }
   },
   "devDependencies": {
-    "@changesets/cli": "^2.29.7",
-    "@types/react": "^19.2.2",
-    "happy-dom": "^20.0.10",
-    "openapi-typescript": "^7.13.0",
-    "preact": "^10.27.2",
-    "react": "^19.2.0",
-    "tsup": "^8.5.0",
-    "typescript": "^5.9.3",
-    "vitest": "^4.0.8"
+    "@changesets/cli": "2.31.1",
+    "@types/react": "19.3.0",
+    "happy-dom": "20.14.6",
+    "openapi-typescript": "7.13.0",
+    "preact": "10.29.8",
+    "react": "19.3.1",
+    "tsup": "8.5.1",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
   }
 }
