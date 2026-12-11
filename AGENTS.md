@@ -1,7 +1,7 @@
 # Notes for AI agents
 
-`@commercus/storefront`: the client of the Commercus storefront API, published to npm. Shops and
-agents depend on it, so its behaviour is a contract.
+`@commercus/storefront`: the client of the Commercus storefront API, and the bin that publishes a
+shop's built site, published to npm. Shops and agents depend on it, so its behaviour is a contract.
 
 ## Layout
 
@@ -14,7 +14,14 @@ agents depend on it, so its behaviour is a contract.
   `react.ts` only pass those in.
 - `src/elements/`: web components for sites without a framework.
 - `src/astro.ts`: the Astro integration (`@commercus/storefront/astro`), the dev server's `/api` proxy.
+- `src/cli.ts` and `src/publish/`: the `commercus-storefront` bin, which publishes a built site
+  (`publish <dir> [--dry-run]`, `report-failure`). `command.ts` is the flow, `manifest.ts` the scan
+  and Commercus' rules for a build, `oidc.ts` the GitHub Actions token.
+- `src/publish/api.ts`: the publish API's requests and responses, written by hand from the design
+  until Commercus publishes `api/publish.yaml`; then generate them like `src/generated/` and keep
+  this module as the place that names them. Every other module takes its shapes from here.
 - `test/`: vitest; `fake-api.ts` is the API in memory. `test/ui.test.ts` runs in happy-dom.
+  `fake-publish.ts` is the publish API, GitHub's token endpoint and the bucket as one local server.
 
 ## Rules
 
@@ -28,4 +35,9 @@ agents depend on it, so its behaviour is a contract.
   document; never swallow one silently.
 - Every change that users notice gets a changeset (`npm run changeset`): a patch for a fix, a minor
   for a new capability (or a breaking change) while we are at 0.x.
+- The bin runs on Node 20 or later, in GitHub Actions only (plus `--dry-run` anywhere). Every call
+  to Commercus takes a fresh OIDC token: Commercus accepts each token once. Never print a token or
+  a presigned upload URL, not even in an error: S3 error bodies are reduced to their `<Code>`.
+- Keep the bin's manifest rules (`src/publish/manifest.ts`) the same as Commercus' own; they only
+  exist to fail early, Commercus checks again.
 - `npm run typecheck && npm test && npm run build` before a commit.

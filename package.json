@@ -1,14 +1,15 @@
 {
   "name": "@commercus/storefront",
   "version": "0.1.2",
-  "description": "The storefront API of the Commercus webshop platform: catalogue, live prices and stock, the cart and the hosted checkout. For any frontend; Preact and React hooks and web components included.",
+  "description": "The storefront API of the Commercus webshop platform: catalogue, live prices and stock, the cart and the hosted checkout. For any frontend; Preact and React hooks, web components, and a bin that publishes the built site.",
   "license": "MIT",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/commercus/storefront.git" },
   "homepage": "https://github.com/commercus/storefront#readme",
   "bugs": "https://github.com/commercus/storefront/issues",
   "keywords": ["commercus", "webshop", "ecommerce", "storefront", "cart", "checkout", "headless", "astro"],
-  "sideEffects": ["./dist/elements.js"],
+  "bin": { "commercus-storefront": "dist/cli.js" },
+  "sideEffects": ["./dist/elements.js", "./dist/cli.js"],
   "files": ["dist", "README.md", "LICENSE"],
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },

@@ -3,7 +3,7 @@
 The storefront API of [Commercus](https://commercus.nl), the webshop platform for small makers, as
 one small library: the catalogue, today's prices and stock, the visitor's cart, and the hosted
 checkout. It works in any frontend, with hooks for Preact and React and web components for plain
-HTML. No runtime dependencies.
+HTML, and a bin that publishes the built site to Commercus. No runtime dependencies.
 
 Payment, address and shipping happen on the platform's hosted checkout: your site never handles
 personal or payment details, and there is nothing for it to get wrong.
@@ -116,16 +116,55 @@ cookies, credentials or `Origin`.
 - The web components need no `commercus:api` or `commercus:key` meta tags any more.
 - `StorefrontError` has a `code`; its message includes it.
 
+## Publishing the site
+
+Commercus serves the built site too. The package has a bin that publishes it from GitHub Actions:
+
+```bash
+npx commercus-storefront publish dist             # in the deploy job
+npx commercus-storefront publish dist --dry-run   # anywhere: check the build, publish nothing
+npx commercus-storefront report-failure           # in an `if: failure()` step
+```
+
+`publish` hashes every file in the directory and sends Commercus the list (the manifest). Commercus
+answers with upload URLs for the files it does not have yet; those go straight to the shop's bucket,
+six at a time. Commercus then checks them, makes a release of the build and puts it live, and the
+bin waits for that and writes the outcome to the job's summary. A build that is already live is not
+published again. Files that did not change are never uploaded twice.
+
+It runs only in a GitHub Actions job with `permissions: id-token: write`: the job's OIDC token is how
+Commercus knows the repository, and so the shop. There is no key or secret to configure. Commercus
+accepts the token only from the shop's own repository, its default branch and its
+`.github/workflows/deploy.yml`. Without a token, only `--dry-run` works.
+
+| Variable | Meaning |
+| --- | --- |
+| `SITE_URL` | The shop's address, which the site was built for |
+| `COMMERCUS_PUBLISH_URL` | The publish API; default `https://api.commercus.nl/api/v1/publish` |
+| `COMMERCUS_PUBLISH_AUDIENCE` | The OIDC token's audience; default the publish URL's origin |
+
+When Commercus started the workflow itself, its `build_id` input ties the release to that request;
+`report-failure` tells Commercus that such a build failed before it got to a release.
+
+Commercus' rules for a build, checked by the bin before anything is sent: an `index.html` at the
+root; at most 10,000 files, 25 MB a file and 250 MB in all; paths in Unicode NFC, at most 512 bytes
+and 16 levels deep, without `\`, `%`, `?`, `#`, control characters or `.`/`..` segments; and only
+these extensions, which Commercus gives their Content-Type: html, css, js, mjs, json, map,
+webmanifest, xml, txt, svg, png, jpg, jpeg, webp, avif, gif, ico, woff, woff2, pdf. Fingerprinted
+files under `_astro/` are cached for a year, everything else is revalidated.
+
 ## A shop of your own
 
 The [storefront template](https://github.com/commercus/storefront-template) is a complete shop on
-this library (Astro, static, for any S3-style hosting): fork it and make it yours.
+this library (Astro, static, published to Commercus by its deploy workflow): fork it and make it
+yours.
 
 ## Developing
 
 `npm test`, `npm run typecheck`, `npm run build`. The API's types in `src/generated/` are generated
 from `api/storefront.yaml`: `npm run sync-api` fetches the current spec and regenerates them
-(`COMMERCUS_SPEC_URL` names another URL, or a file); CI fails when they are out of step. Releases: add a changeset (`npm run changeset`); a version tag publishes
-to npm with provenance.
+(`COMMERCUS_SPEC_URL` names another URL, or a file); CI fails when they are out of step. The publish API's types in `src/publish/api.ts` are written
+by hand for now; once Commercus publishes `api/publish.yaml`, they are generated from it the same
+way. Releases: add a changeset (`npm run changeset`); a version tag publishes to npm with provenance.
 
 MIT licensed.
