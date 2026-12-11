@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1
+
+Follows Commercus' renamed API schemas. The storefront spec names every operation and renamed its
+schemas (`CartView` is now `CartResponse`, `StorefrontProduct` `StorefrontProductResponse`, and so on);
+the wire format is the same, and so are this package's exported types (`Cart`, `Product`, `Shop`,
+`VariantPrice`, …), which now point at the new schemas: nothing to change in a shop. The publish bin
+takes its request and response types from Commercus' `api/publish.yaml` instead of hand-written ones.
+
 ## 0.3.0
 
 Breaking: the storefront API is on the shop's own domain, and Commercus publishes the site there.
