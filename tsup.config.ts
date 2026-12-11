@@ -6,6 +6,7 @@ export default defineConfig({
     "hooks/preact": "src/hooks/preact.ts",
     "hooks/react": "src/hooks/react.ts",
     elements: "src/elements/index.ts",
+    astro: "src/astro.ts",
   },
   format: ["esm"],
   dts: true,

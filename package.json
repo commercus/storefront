@@ -7,14 +7,15 @@
   "repository": { "type": "git", "url": "git+https://github.com/commercus/storefront.git" },
   "homepage": "https://github.com/commercus/storefront#readme",
   "bugs": "https://github.com/commercus/storefront/issues",
-  "keywords": ["commercus", "webshop", "ecommerce", "storefront", "cart", "checkout", "headless"],
+  "keywords": ["commercus", "webshop", "ecommerce", "storefront", "cart", "checkout", "headless", "astro"],
   "sideEffects": ["./dist/elements.js"],
   "files": ["dist", "README.md", "LICENSE"],
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
     "./hooks/preact": { "types": "./dist/hooks/preact.d.ts", "import": "./dist/hooks/preact.js" },
     "./hooks/react": { "types": "./dist/hooks/react.d.ts", "import": "./dist/hooks/react.js" },
-    "./elements": { "types": "./dist/elements.d.ts", "import": "./dist/elements.js" }
+    "./elements": { "types": "./dist/elements.d.ts", "import": "./dist/elements.js" },
+    "./astro": { "types": "./dist/astro.d.ts", "import": "./dist/astro.js" }
   },
   "engines": { "node": ">=20" },
   "scripts": {

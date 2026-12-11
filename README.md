@@ -8,6 +8,10 @@ HTML. No runtime dependencies.
 Payment, address and shipping happen on the platform's hosted checkout: your site never handles
 personal or payment details, and there is nothing for it to get wrong.
 
+The API lives on the shop's own domain, at `/api/v1/storefront`: Commercus serves the site and its
+API together, and knows the shop by the domain it is asked on. There is no key to configure and no
+cross-origin request to allow.
+
 ```bash
 npm install @commercus/storefront
 ```
@@ -17,10 +21,7 @@ npm install @commercus/storefront
 ```ts
 import { createStorefront, formatPrice } from "@commercus/storefront";
 
-const shop = createStorefront({
-  apiBase: "https://api.commercus.nl",
-  shopKey: "pk_…", // the shop's public key: safe in the page
-});
+const shop = createStorefront();                 // in the browser: the page's own domain
 
 const products = await shop.products();          // what is for sale
 const product = await shop.product("draak");      // options, variants, images
@@ -33,16 +34,28 @@ await shop.checkout();                            // off to the hosted checkout
 formatPrice(product.variants[0].priceGross);      // "€ 12,50"
 ```
 
-The cart's token lives in `localStorage`, per shop. A cart that expired or became an order is
-forgotten, and the next `add` starts a new one. Every write carries an `Idempotency-Key`, so a retry
-after a network error does not add twice. A refusal is a `StorefrontError` with `status` and
-`detail`; `error.outOfStock` is the one to show visitors.
+At build time or on a server there is no page to be relative to: name the shop's domain, and keep
+the cart out of it.
+
+```ts
+const shop = createStorefront({ origin: process.env.SITE_URL, storage: null });
+```
+
+The cart's token lives in `localStorage` under `commercus-cart` (one shop per domain). A cart that
+expired or became an order is forgotten, and the next `add` starts a new one. Every write carries an
+`Idempotency-Key`, so a retry after a network error does not add twice.
+
+A refusal is a `StorefrontError`: the API answers with an RFC 9457 problem document, and the error
+carries its `status`, its stable `code` (`OUT_OF_STOCK`, `NOT_FOUND`, `RATE_LIMITED`, …) and its
+`detail` (English, for developers). `error.outOfStock` is the one to show visitors;
+`error.rateLimited` means try again shortly.
 
 On the thank-you page the checkout sends the buyer back with `?order=…&token=…`:
 
 ```ts
 const order = await shop.order(id, token);
 await shop.downloadInvoice(id, token);            // the invoice PDF
+shop.invoiceUrl(id, token);                       // or a plain link to it
 ```
 
 ## Preact and React
@@ -61,9 +74,9 @@ function CartBadge() {
 
 ## Plain HTML (Hugo, anything)
 
+On the shop's own domain there is nothing to configure:
+
 ```html
-<meta name="commercus:api" content="https://api.commercus.nl">
-<meta name="commercus:key" content="pk_…">
 <script type="module" src="https://esm.sh/@commercus/storefront/elements"></script>
 
 <commercus-price variant="…">€ 12,50</commercus-price>
@@ -74,6 +87,35 @@ function CartBadge() {
 
 The elements dispatch `commercus:added` and `commercus:error` (with `detail.outOfStock`).
 
+## Astro
+
+The integration lets `astro dev` reach the API the way the live site does: the dev server passes
+`/api` on to the shop, so <http://localhost:4321> talks to it same-origin. Builds are left alone.
+
+```js
+// astro.config.mjs
+import commercus from "@commercus/storefront/astro";
+
+export default defineConfig({ integrations: [commercus()] });
+```
+
+The shop is the one at `COMMERCUS_SHOP_URL`, else `SITE_URL` (the environment or `.env`). Against a
+Commercus backend on your own machine, name the shop by its slug under `localhost`:
+`COMMERCUS_SHOP_URL=http://mijnwinkel.localhost:8080` connects to localhost:8080 and asks for
+`mijnwinkel.localhost`. `commercus({ shop, host })` sets the same in code: `host` is the name to ask
+for when it differs from the address to connect to. Like the shop's edge, the proxy passes no
+cookies, credentials or `Origin`.
+
+## Upgrading from 0.1
+
+- `createStorefront({ apiBase, shopKey })` becomes `createStorefront()` in the browser, or
+  `createStorefront({ origin })` elsewhere. The site must be served from the shop's domain, where
+  Commercus answers `/api/v1/storefront`.
+- The cart moves from `commercus-cart:<key>` to `commercus-cart`: visitors start with an empty cart
+  once.
+- The web components need no `commercus:api` or `commercus:key` meta tags any more.
+- `StorefrontError` has a `code`; its message includes it.
+
 ## A shop of your own
 
 The [storefront template](https://github.com/commercus/storefront-template) is a complete shop on
@@ -82,8 +124,8 @@ this library (Astro, static, for any S3-style hosting): fork it and make it your
 ## Developing
 
 `npm test`, `npm run typecheck`, `npm run build`. The API's types in `src/generated/` are generated
-from `api/storefront.yaml`: `npm run sync-api` fetches the current spec and regenerates them; CI fails
-when they are out of step. Releases: add a changeset (`npm run changeset`); a version tag publishes
+from `api/storefront.yaml`: `npm run sync-api` fetches the current spec and regenerates them
+(`COMMERCUS_SPEC_URL` names another URL, or a file); CI fails when they are out of step. Releases: add a changeset (`npm run changeset`); a version tag publishes
 to npm with provenance.
 
 MIT licensed.

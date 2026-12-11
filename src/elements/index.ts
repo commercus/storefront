@@ -1,8 +1,7 @@
 /**
- * Web components for a site without a framework (Hugo, plain HTML). Configure once in the page:
+ * Web components for a site without a framework (Hugo, plain HTML), served on the shop's own domain:
+ * the API is at `/api/v1/storefront` there, so there is nothing to configure. Load them once:
  *
- *   <meta name="commercus:api" content="https://api.commercus.nl">
- *   <meta name="commercus:key" content="pk_…">
  *   <script type="module" src="https://esm.sh/@commercus/storefront/elements"></script>
  *
  * then use <commercus-cart-count>, <commercus-price variant="…">, <commercus-add-to-cart
@@ -15,12 +14,9 @@ import { StorefrontError } from "../errors.js";
 
 let shared: Storefront | undefined;
 
-/** The page's storefront, from its `commercus:api` and `commercus:key` meta tags. */
+/** The page's storefront, on the page's own origin. */
 export function pageStorefront(): Storefront {
-  if (!shared) {
-    const meta = (name: string) => document.querySelector<HTMLMetaElement>(`meta[name="commercus:${name}"]`)?.content ?? "";
-    shared = createStorefront({ apiBase: meta("api"), shopKey: meta("key") });
-  }
+  shared ??= createStorefront();
   return shared;
 }
 

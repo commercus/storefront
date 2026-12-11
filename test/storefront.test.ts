@@ -8,9 +8,9 @@ function memory(): TokenStorage & { values: Map<string, string> } {
   return { values, getItem: (k) => values.get(k) ?? null, setItem: (k, v) => void values.set(k, v), removeItem: (k) => void values.delete(k) };
 }
 
-function setup(storage = memory()) {
+function setup(storage = memory(), origin?: string) {
   const api = fakeApi();
-  const storefront = createStorefront({ apiBase: "https://api.test/", shopKey: "pk_test", storage, fetch: api.fetch });
+  const storefront = createStorefront({ origin, storage, fetch: api.fetch });
   return { api, storefront, storage };
 }
 
@@ -22,8 +22,8 @@ describe("the cart", () => {
     const cart = await storefront.add("v1");
     expect(cart.itemCount).toBe(3);
     expect(cart.lines).toHaveLength(1);
-    expect(storage.values.get("commercus-cart:pk_test")).toBe(cart.token);
-    expect(api.calls.filter((c) => c.method === "POST" && c.path === "/v1/carts")).toHaveLength(1);
+    expect(storage.values.get("commercus-cart")).toBe(cart.token);
+    expect(api.calls.filter((c) => c.method === "POST" && c.path === "/api/v1/storefront/carts")).toHaveLength(1);
   });
 
   it("sends a fresh Idempotency-Key with every write that may be retried", async () => {
@@ -37,10 +37,10 @@ describe("the cart", () => {
 
   it("starts afresh when its cart expired or was checked out", async () => {
     const storage = memory();
-    storage.setItem("commercus-cart:pk_test", "cart_gone");
+    storage.setItem("commercus-cart", "cart_gone");
     const { storefront } = setup(storage);
     expect(await storefront.cart()).toBeNull();
-    expect(storage.values.has("commercus-cart:pk_test")).toBe(false);
+    expect(storage.values.has("commercus-cart")).toBe(false);
 
     const added = await storefront.add("v1");
     const { api: other, storefront: again } = setup(storage);
@@ -71,6 +71,20 @@ describe("the cart", () => {
     expect(storefront.cartSnapshot()?.itemCount).toBe(1);
   });
 
+  it("sends no key or credentials: the shop is the domain it is asked on", async () => {
+    const { api, storefront } = setup();
+    await storefront.add("v1");
+    expect(api.calls.every((c) => Object.keys(c.headers).every((h) => ["Content-Type", "Idempotency-Key"].includes(h)))).toBe(true);
+  });
+
+  it("adds to a new cart when the old one was checked out in another tab", async () => {
+    const { api, storefront } = setup();
+    const first = await storefront.add("v1");
+    api.carts.get(first.token)!.status = "CHECKED_OUT";
+    const second = await storefront.add("v2");
+    expect(second.token).not.toBe(first.token);
+  });
+
   it("checks out to the hosted checkout", async () => {
     const { storefront } = setup();
     await expect(storefront.checkout({ navigate: false })).rejects.toBeInstanceOf(StorefrontError);
@@ -80,12 +94,18 @@ describe("the cart", () => {
 });
 
 describe("errors and prices", () => {
-  it("turns an API refusal into a StorefrontError with its status and detail", async () => {
+  it("turns an API refusal into a StorefrontError with its status, code and detail", async () => {
     const { storefront } = setup();
     const error = await storefront.add("sold-out").catch((e: unknown) => e);
     expect(error).toBeInstanceOf(StorefrontError);
-    expect((error as StorefrontError).outOfStock).toBe(true);
-    expect((error as StorefrontError).detail).toBe("Only 0 in stock");
+    expect(error).toMatchObject({ status: 409, code: "OUT_OF_STOCK", detail: "Only 0 in stock", outOfStock: true });
+    const busy = await storefront.add("busy").catch((e: unknown) => e);
+    expect(busy).toMatchObject({ status: 429, code: "RATE_LIMITED", rateLimited: true, outOfStock: false });
+  });
+
+  it("reads a refusal without a problem document too", () => {
+    expect(new StorefrontError(409)).toMatchObject({ code: undefined, detail: undefined, outOfStock: true });
+    expect(new StorefrontError(409, "gone", "CART_CHECKED_OUT")).toMatchObject({ outOfStock: false, cartCheckedOut: true });
   });
 
   it("asks for each variant's price once, and nothing for no variants", async () => {
@@ -93,7 +113,7 @@ describe("errors and prices", () => {
     expect(await storefront.prices([])).toEqual([]);
     const prices = await storefront.prices(["a", "b", "a"]);
     expect(prices.map((p) => p.id)).toEqual(["a", "b"]);
-    expect(api.calls.at(-1)!.path).toBe("/v1/variants?id=a&id=b");
+    expect(api.calls.at(-1)!.path).toBe("/api/v1/storefront/variants?id=a&id=b");
   });
 
   it("formats euros the Dutch way", () => {
@@ -102,15 +122,35 @@ describe("errors and prices", () => {
   });
 });
 
+describe("the origin", () => {
+  it("is the page's own by default, and the shop's when given", async () => {
+    expect(setup().storefront.invoiceUrl("o 1", "t&2")).toBe("/api/v1/storefront/orders/o%201/invoice?token=t%262");
+    const { api, storefront } = setup(memory(), "https://shop.test/");
+    expect(storefront.origin).toBe("https://shop.test");
+    expect(storefront.invoiceUrl("o1", "secret")).toBe("https://shop.test/api/v1/storefront/orders/o1/invoice?token=secret");
+    expect((await storefront.invoice("o1", "secret")).size).toBe(4);
+    await expect(storefront.invoice("o1", "wrong")).rejects.toMatchObject({ status: 404, code: "NOT_FOUND" });
+    expect(api.calls.map((c) => c.path)).toEqual([
+      "/api/v1/storefront/orders/o1/invoice?token=secret",
+      "/api/v1/storefront/orders/o1/invoice?token=wrong",
+    ]);
+  });
+
+  it("answers SHOP_NOT_FOUND on a domain that is no shop", async () => {
+    const { storefront } = setup(memory(), "https://elsewhere.test");
+    await expect(storefront.products()).rejects.toMatchObject({ status: 404, code: "SHOP_NOT_FOUND" });
+  });
+});
+
 describe("the contract", () => {
   it("only calls paths the storefront API describes", () => {
     const spec = readFileSync(new URL("../api/storefront.yaml", import.meta.url), "utf8");
-    const described = [...spec.matchAll(/^ {2}(\/v1\/[^:]+):$/gm)].map((m) => m[1]);
+    const described = [...spec.matchAll(/^ {2}(\/[^:]+):$/gm)].map((m) => m[1]);
     const used = [
-      "/v1/shop", "/v1/products", "/v1/products/{slug}", "/v1/categories", "/v1/variants", "/v1/carts",
-      "/v1/carts/{token}", "/v1/carts/{token}/items", "/v1/carts/{token}/items/{lineId}", "/v1/carts/{token}/checkout",
-      "/v1/orders/{id}", "/v1/orders/{id}/invoice",
-    ];
+      "/shop", "/products", "/products/{slug}", "/categories", "/variants", "/carts",
+      "/carts/{token}", "/carts/{token}/items", "/carts/{token}/items/{lineId}", "/carts/{token}/checkout",
+      "/orders/{id}", "/orders/{id}/invoice",
+    ].map((path) => "/api/v1/storefront" + path);
     expect(used.filter((path) => !described.includes(path))).toEqual([]);
   });
 });
