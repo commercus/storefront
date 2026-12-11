@@ -1,6 +1,6 @@
 {
   "name": "@commercus/storefront",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The storefront API of the Commercus webshop platform: catalogue, live prices and stock, the cart and the hosted checkout. For any frontend; Preact and React hooks, web components, and a bin that publishes the built site.",
   "license": "MIT",
   "type": "module",
@@ -23,7 +23,7 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "generate": "openapi-typescript api/storefront.yaml -o src/generated/storefront.ts",
+    "generate": "openapi-typescript api/storefront.yaml -o src/generated/storefront.ts && openapi-typescript api/publish.yaml -o src/generated/publish.ts",
     "sync-api": "node scripts/sync-api.mjs && npm run generate",
     "check-generated": "npm run generate && git diff --exit-code src/generated",
     "changeset": "changeset",

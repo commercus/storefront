@@ -1,0 +1,333 @@
+openapi: 3.1.0
+info:
+  description: "Called by a shop's deploy workflow (`@commercus/storefront` publish)\
+    \ to publish a release of its site: authenticated with a GitHub Actions OIDC token\
+    \ of the shop's repository, a fresh one per call."
+  title: Commercus Publish API
+  version: 1.0.0
+servers:
+- url: https://api.commercus.nl
+paths:
+  /api/v1/publish/builds/failed:
+    post:
+      operationId: reportFailedBuild
+      parameters:
+      - description: Bearer <a fresh GitHub Actions OIDC token for Commercus' audience>;
+          each is good for one call
+        in: header
+        name: Authorization
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportFailedBuildRequest"
+        required: true
+      responses:
+        "202":
+          description: Accepted
+      security:
+      - session: []
+      summary: Reports that a build failed before it got as far as a release
+      tags:
+      - Publish
+  /api/v1/publish/releases:
+    post:
+      operationId: beginSiteRelease
+      parameters:
+      - description: Bearer <a fresh GitHub Actions OIDC token for Commercus' audience>;
+          each is good for one call
+        in: header
+        name: Authorization
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BeginSiteReleaseRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeginSiteReleaseResponse"
+          description: The live release is this very build
+        "201":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BeginSiteReleaseResponse"
+          description: A release in UPLOADING
+      security:
+      - session: []
+      summary: "Begins a release of a build: 201 with upload URLs for the blobs Commercus\
+        \ lacks, or 200 {unchanged: true} when the live release is this build already.\
+        \ 422 MANIFEST_INVALID lists every rule the manifest broke"
+      tags:
+      - Publish
+  /api/v1/publish/releases/{id}:
+    get:
+      operationId: getSiteRelease
+      parameters:
+      - description: Bearer <a fresh GitHub Actions OIDC token for Commercus' audience>;
+          each is good for one call
+        in: header
+        name: Authorization
+        required: false
+        schema:
+          type: string
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishedReleaseResponse"
+          description: OK
+      security:
+      - session: []
+      summary: "A release of the shop: polled until it is live, READY while the shop\
+        \ is pinned, FAILED or EXPIRED"
+      tags:
+      - Publish
+  /api/v1/publish/releases/{id}/finalize:
+    post:
+      operationId: finalizeSiteRelease
+      parameters:
+      - description: Bearer <a fresh GitHub Actions OIDC token for Commercus' audience>;
+          each is good for one call
+        in: header
+        name: Authorization
+        required: false
+        schema:
+          type: string
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishedReleaseResponse"
+          description: Accepted
+      security:
+      - session: []
+      summary: "Finalizes a release once its blobs are uploaded: Commercus checks\
+        \ them and puts it in place. Idempotent"
+      tags:
+      - Publish
+  /api/v1/publish/releases/{id}/uploads:
+    post:
+      operationId: createSiteReleaseUploads
+      parameters:
+      - description: Bearer <a fresh GitHub Actions OIDC token for Commercus' audience>;
+          each is good for one call
+        in: header
+        name: Authorization
+        required: false
+        schema:
+          type: string
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSiteReleaseUploadsRequest"
+        required: true
+      responses:
+        "200":
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiteReleaseUploadsResponse"
+          description: OK
+      security:
+      - session: []
+      summary: "Fresh upload URLs for blobs of an open release, for the run that began\
+        \ it"
+      tags:
+      - Publish
+components:
+  schemas:
+    BeginSiteReleaseRequest:
+      type: object
+      properties:
+        buildId:
+          type: string
+          format: uuid
+          description: "The build_id input Commercus dispatched the workflow with,\
+            \ if it did"
+        client:
+          type: string
+          description: "The publishing client, e.g. @commercus/storefront@0.3.0"
+        manifest:
+          type: array
+          items:
+            $ref: "#/components/schemas/ManifestEntry"
+        siteUrl:
+          type: string
+          description: "The origin the site was built for (SITE_URL), e.g. https://jouwwinkel.nl"
+      required:
+      - manifest
+      - siteUrl
+    BeginSiteReleaseResponse:
+      type: object
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+          description: "When the upload URLs, and the open release, expire"
+        number:
+          type: integer
+          format: int32
+        releaseId:
+          type: string
+          format: uuid
+        unchanged:
+          type: boolean
+        uploads:
+          type: array
+          items:
+            $ref: "#/components/schemas/UploadResponse"
+      required:
+      - unchanged
+    CreateSiteReleaseUploadsRequest:
+      type: object
+      properties:
+        sha256:
+          type: array
+          items:
+            type: string
+      required:
+      - sha256
+    ManifestEntry:
+      type: object
+      properties:
+        path:
+          type: string
+        sha256:
+          type: string
+          description: Lower-case hex
+        size:
+          type: integer
+          format: int64
+      required:
+      - path
+      - sha256
+      - size
+    PublishedReleaseResponse:
+      type: object
+      properties:
+        failure:
+          type: string
+          description: "Why the release FAILED (English, for developers)"
+        fileCount:
+          type: integer
+          format: int32
+        live:
+          type: boolean
+          description: The site serves this release now
+        newBytes:
+          type: integer
+          format: int64
+        number:
+          type: integer
+          format: int32
+        pinned:
+          type: boolean
+          description: "The shop is pinned to another release: a READY release does\
+            \ not go live by itself"
+        releaseId:
+          type: string
+          format: uuid
+        siteUrl:
+          type: string
+        status:
+          type: string
+          enum:
+          - UPLOADING
+          - PROCESSING
+          - READY
+          - FAILED
+          - EXPIRED
+          - PRUNED
+        totalBytes:
+          type: integer
+          format: int64
+      required:
+      - fileCount
+      - live
+      - newBytes
+      - number
+      - pinned
+      - releaseId
+      - siteUrl
+      - status
+      - totalBytes
+    ReportFailedBuildRequest:
+      type: object
+      properties:
+        buildId:
+          type: string
+          format: uuid
+        client:
+          type: string
+        runUrl:
+          type: string
+          description: "The run's page, â¦/actions/runs/<id>/attempts/<attempt>"
+    SiteReleaseUploadsResponse:
+      type: object
+      properties:
+        expiresAt:
+          type: string
+          format: date-time
+        uploads:
+          type: array
+          items:
+            $ref: "#/components/schemas/UploadResponse"
+      required:
+      - expiresAt
+      - uploads
+    UploadResponse:
+      type: object
+      properties:
+        sha256:
+          type: string
+        url:
+          type: string
+      required:
+      - sha256
+      - url
+  securitySchemes:
+    bearer:
+      bearerFormat: JWT
+      description: "An access token of Keycloak realm commercus (scripts/admin-token.sh),\
+        \ for scripts on the operator's API."
+      scheme: bearer
+      type: http
+    session:
+      description: "The admin app's login session (GET /api/auth/login). A change\
+        \ needs the header X-Requested-With: commercus. Members of several shops name\
+        \ one in X-Shop-Id."
+      in: cookie
+      name: __Host-commercus_session
+      type: apiKey

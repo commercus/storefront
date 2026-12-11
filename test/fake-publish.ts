@@ -6,7 +6,7 @@
 import { createHash } from "node:crypto";
 import * as http from "node:http";
 import type { AddressInfo } from "node:net";
-import type { BeginRequest, ManifestEntry, Release } from "../src/publish/api.js";
+import type { BeginSiteReleaseRequest, ManifestEntry, PublishedReleaseResponse } from "../src/publish/api.js";
 
 export interface Call {
   method: string;
@@ -27,7 +27,7 @@ export interface Scenario {
   /** What `POST /releases` answers instead, e.g. a 422 problem. */
   beginProblem?: { status: number; body: unknown };
   /** The statuses `GET /releases/{id}` answers with, in turn; the last one repeats. */
-  polls?: Partial<Release>[];
+  polls?: Partial<PublishedReleaseResponse>[];
 }
 
 export async function fakePublish(scenario: Scenario = {}) {
@@ -46,13 +46,16 @@ export async function fakePublish(scenario: Scenario = {}) {
   let polls = 0;
   let base = "";
 
-  const release = (over: Partial<Release> = {}): Release => ({
+  const release = (over: Partial<PublishedReleaseResponse> = {}): PublishedReleaseResponse => ({
     releaseId: "r-1",
     number: 7,
     status: "PROCESSING",
     live: false,
     pinned: false,
     siteUrl: "https://jouwwinkel.nl",
+    fileCount: 3,
+    totalBytes: 3_000,
+    newBytes: 1_000,
     ...over,
   });
   const urlFor = (sha: string) => `${base}/s3/commercus-shop-site/blobs/sha256/${sha}?X-Amz-Expires=3600&X-Amz-Signature=sig${generation}`;
@@ -104,9 +107,9 @@ export async function fakePublish(scenario: Scenario = {}) {
     const path = url.pathname.replace(/^\/api\/v1\/publish/, "");
     if (req.method === "POST" && path === "/releases") {
       if (scenario.beginProblem) return send(scenario.beginProblem.status, scenario.beginProblem.body, "application/problem+json");
-      manifest = (body as BeginRequest).manifest;
+      manifest = (body as BeginSiteReleaseRequest).manifest;
       if (scenario.unchanged) return send(200, { unchanged: true, releaseId: "r-0", number: 6 });
-      return send(201, { releaseId: "r-1", number: 7, uploads: missing().map((sha256) => ({ sha256, url: urlFor(sha256) })), expiresAt: new Date(Date.now() + 3_600_000).toISOString() });
+      return send(201, { unchanged: false, releaseId: "r-1", number: 7, uploads: missing().map((sha256) => ({ sha256, url: urlFor(sha256) })), expiresAt: new Date(Date.now() + 3_600_000).toISOString() });
     }
     if (req.method === "POST" && path === "/releases/r-1/uploads") {
       validFrom = ++generation;
