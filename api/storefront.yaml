@@ -14,7 +14,7 @@ servers:
 paths:
   /api/v1/storefront/carts:
     post:
-      operationId: create
+      operationId: createCart
       parameters:
       - description: "Makes a retry safe: the same key gets the same cart"
         in: header
@@ -27,7 +27,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CartView"
+                $ref: "#/components/schemas/CartResponse"
           description: Created
       summary: Starts an empty cart; send an Idempotency-Key so a retried request
         does not start a second
@@ -35,7 +35,7 @@ paths:
       - Cart
   /api/v1/storefront/carts/{token}:
     get:
-      operationId: get_1
+      operationId: getCart
       parameters:
       - in: path
         name: token
@@ -47,13 +47,14 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CartView"
+                $ref: "#/components/schemas/CartResponse"
           description: OK
+      summary: A cart with its lines and subtotal
       tags:
       - Cart
   /api/v1/storefront/carts/{token}/checkout:
     post:
-      operationId: start
+      operationId: startCheckout
       parameters:
       - in: path
         name: token
@@ -65,7 +66,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CheckoutStart"
+                $ref: "#/components/schemas/StartCheckoutResponse"
           description: OK
       summary: Starts the hosted checkout of a cart that is ready; the same cart gets
         the same checkout
@@ -73,7 +74,7 @@ paths:
       - Checkout
   /api/v1/storefront/carts/{token}/items:
     post:
-      operationId: add
+      operationId: addCartItem
       parameters:
       - in: path
         name: token
@@ -90,14 +91,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AddItemRequest"
+              $ref: "#/components/schemas/AddCartItemRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CartView"
+                $ref: "#/components/schemas/CartResponse"
           description: OK
       summary: "Adds a variant, to its line if the cart has one; 409 when there is\
         \ not enough stock"
@@ -105,7 +106,7 @@ paths:
       - Cart
   /api/v1/storefront/carts/{token}/items/{lineId}:
     delete:
-      operationId: remove
+      operationId: removeCartItem
       parameters:
       - in: path
         name: token
@@ -123,12 +124,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CartView"
+                $ref: "#/components/schemas/CartResponse"
           description: OK
+      summary: Removes a line from the cart
       tags:
       - Cart
     patch:
-      operationId: setQuantity
+      operationId: updateCartItem
       parameters:
       - in: path
         name: token
@@ -145,21 +147,21 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/QuantityRequest"
+              $ref: "#/components/schemas/UpdateCartItemRequest"
         required: true
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/CartView"
+                $ref: "#/components/schemas/CartResponse"
           description: OK
       summary: Sets a line's quantity; 0 removes the line
       tags:
       - Cart
   /api/v1/storefront/categories:
     get:
-      operationId: categories
+      operationId: storefrontListCategories
       responses:
         "200":
           content:
@@ -167,13 +169,14 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/StorefrontCategory"
+                  $ref: "#/components/schemas/StorefrontCategoryResponse"
           description: OK
+      summary: The shop's categories
       tags:
       - Catalog
   /api/v1/storefront/orders/{id}:
     get:
-      operationId: get
+      operationId: storefrontGetOrder
       parameters:
       - in: path
         name: id
@@ -191,7 +194,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/BuyerOrder"
+                $ref: "#/components/schemas/BuyerOrderResponse"
           description: OK
       summary: "An order for its buyer, with the token the checkout gave the thank-you\
         \ page"
@@ -199,7 +202,7 @@ paths:
       - Orders
   /api/v1/storefront/orders/{id}/invoice:
     get:
-      operationId: pdf
+      operationId: storefrontGetOrderInvoice
       parameters:
       - in: path
         name: id
@@ -226,7 +229,7 @@ paths:
       - Orders
   /api/v1/storefront/products:
     get:
-      operationId: products
+      operationId: storefrontListProducts
       parameters:
       - in: query
         name: category
@@ -240,14 +243,14 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/StorefrontProductSummary"
+                  $ref: "#/components/schemas/StorefrontProductSummaryResponse"
           description: OK
       summary: "The products for sale, by title; optionally those in one category"
       tags:
       - Catalog
   /api/v1/storefront/products/{slug}:
     get:
-      operationId: product
+      operationId: storefrontGetProduct
       parameters:
       - in: path
         name: slug
@@ -259,26 +262,27 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StorefrontProduct"
+                $ref: "#/components/schemas/StorefrontProductResponse"
           description: OK
+      summary: "A product for sale, by its slug"
       tags:
       - Catalog
   /api/v1/storefront/shop:
     get:
-      operationId: shop
+      operationId: storefrontGetShop
       responses:
         "200":
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/StorefrontShop"
+                $ref: "#/components/schemas/StorefrontShopResponse"
           description: OK
       summary: The shop whose domain the request is on
       tags:
       - Shop
   /api/v1/storefront/variants:
     get:
-      operationId: variants
+      operationId: listVariants
       parameters:
       - in: query
         name: id
@@ -295,7 +299,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/VariantPrice"
+                  $ref: "#/components/schemas/VariantPriceResponse"
           description: OK
       summary: "Today's price and stock of variants, for a static page that may be\
         \ older; unknown ids are left out"
@@ -303,7 +307,7 @@ paths:
       - Catalog
 components:
   schemas:
-    AddItemRequest:
+    AddCartItemRequest:
       type: object
       properties:
         quantity:
@@ -317,7 +321,7 @@ components:
       required:
       - quantity
       - variantId
-    BuyerOrder:
+    BuyerOrderResponse:
       type: object
       properties:
         lines:
@@ -358,7 +362,7 @@ components:
       - subtotalGross
       - totalGross
       - totalVat
-    CartLineView:
+    CartLineResponse:
       type: object
       properties:
         available:
@@ -394,7 +398,7 @@ components:
       - id
       - quantity
       - variantId
-    CartView:
+    CartResponse:
       type: object
       properties:
         expiresAt:
@@ -406,7 +410,7 @@ components:
         lines:
           type: array
           items:
-            $ref: "#/components/schemas/CartLineView"
+            $ref: "#/components/schemas/CartLineResponse"
         ready:
           type: boolean
         status:
@@ -426,17 +430,6 @@ components:
       - status
       - subtotal
       - token
-    CheckoutStart:
-      type: object
-      properties:
-        checkoutUrl:
-          type: string
-        expiresAt:
-          type: string
-          format: date-time
-      required:
-      - checkoutUrl
-      - expiresAt
     ImageResponse:
       type: object
       properties:
@@ -506,17 +499,18 @@ components:
       - unitGross
       - variantId
       - vatCode
-    QuantityRequest:
+    StartCheckoutResponse:
       type: object
       properties:
-        quantity:
-          type: integer
-          format: int32
-          maximum: 99
-          minimum: 0
+        checkoutUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
       required:
-      - quantity
-    StorefrontCategory:
+      - checkoutUrl
+      - expiresAt
+    StorefrontCategoryResponse:
       type: object
       properties:
         description:
@@ -534,7 +528,7 @@ components:
       - name
       - position
       - slug
-    StorefrontProduct:
+    StorefrontProductResponse:
       type: object
       properties:
         categories:
@@ -561,7 +555,7 @@ components:
         variants:
           type: array
           items:
-            $ref: "#/components/schemas/StorefrontVariant"
+            $ref: "#/components/schemas/StorefrontVariantResponse"
       required:
       - categories
       - id
@@ -570,7 +564,7 @@ components:
       - slug
       - title
       - variants
-    StorefrontProductSummary:
+    StorefrontProductSummaryResponse:
       type: object
       properties:
         available:
@@ -597,7 +591,7 @@ components:
       - priceFrom
       - slug
       - title
-    StorefrontShop:
+    StorefrontShopResponse:
       type: object
       properties:
         brandColor:
@@ -615,7 +609,7 @@ components:
       required:
       - name
       - status
-    StorefrontVariant:
+    StorefrontVariantResponse:
       type: object
       properties:
         available:
@@ -642,7 +636,17 @@ components:
       - optionValues
       - priceGross
       - sku
-    VariantPrice:
+    UpdateCartItemRequest:
+      type: object
+      properties:
+        quantity:
+          type: integer
+          format: int32
+          maximum: 99
+          minimum: 0
+      required:
+      - quantity
+    VariantPriceResponse:
       type: object
       properties:
         available:

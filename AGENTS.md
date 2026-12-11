@@ -7,9 +7,10 @@ shop's built site, published to npm. Shops and agents depend on it, so its behav
 
 - `src/storefront.ts`: the client. The only place that calls `fetch`.
 - `src/types.ts`: the public types, named on top of `src/generated/storefront.ts`.
-- `src/generated/`: generated from `api/storefront.yaml` by `npm run generate`. Never edit by hand.
-  `npm run sync-api` fetches the current spec (from staging, which runs Commercus' main) first;
-  `COMMERCUS_SPEC_URL` names another URL or a file.
+- `src/generated/`: generated from `api/storefront.yaml` and `api/publish.yaml` by
+  `npm run generate`. Never edit by hand. `npm run sync-api` fetches the current specs (from
+  staging, which runs Commercus' main) first; `COMMERCUS_SPEC_URL` names another base URL, or a
+  directory such as `api/` in a Commercus checkout.
 - `src/hooks/`: `core.ts` holds the hooks once, against `useState` and `useEffect`; `preact.ts` and
   `react.ts` only pass those in.
 - `src/elements/`: web components for sites without a framework.
@@ -17,9 +18,9 @@ shop's built site, published to npm. Shops and agents depend on it, so its behav
 - `src/cli.ts` and `src/publish/`: the `commercus-storefront` bin, which publishes a built site
   (`publish <dir> [--dry-run]`, `report-failure`). `command.ts` is the flow, `manifest.ts` the scan
   and Commercus' rules for a build, `oidc.ts` the GitHub Actions token.
-- `src/publish/api.ts`: the publish API's requests and responses, written by hand from the design
-  until Commercus publishes `api/publish.yaml`; then generate them like `src/generated/` and keep
-  this module as the place that names them. Every other module takes its shapes from here.
+- `src/publish/api.ts`: names the publish API's requests and responses from
+  `src/generated/publish.ts`; only the two answers of `beginSiteRelease` and the problem document
+  are written by hand. Every other module takes its shapes from here.
 - `test/`: vitest; `fake-api.ts` is the API in memory. `test/ui.test.ts` runs in happy-dom.
   `fake-publish.ts` is the publish API, GitHub's token endpoint and the bucket as one local server.
 

@@ -2,13 +2,13 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 import type {
-  BeginRequest,
-  BeginResponse,
-  BuildFailedRequest,
+  BeginSiteReleaseRequest,
+  BeginSiteReleaseResponse,
+  ReportFailedBuildRequest,
   Problem,
-  Release,
-  UploadsRequest,
-  UploadsResponse,
+  PublishedReleaseResponse,
+  CreateSiteReleaseUploadsRequest,
+  SiteReleaseUploadsResponse,
 } from "./api.js";
 import { type BuildFile, check, mb, scan } from "./manifest.js";
 import { hasOidc, oidcToken } from "./oidc.js";
@@ -133,11 +133,11 @@ async function publish(dir: string, dryRun: boolean, io: Io): Promise<number> {
   }
 
   const api = client(io);
-  const begin: BeginRequest = { manifest, siteUrl: siteUrl!, client: `@commercus/storefront@${io.version}` };
+  const begin: BeginSiteReleaseRequest = { manifest, siteUrl: siteUrl!, client: `@commercus/storefront@${io.version}` };
   const buildId = buildIdOf(env);
   if (buildId) begin.buildId = buildId;
 
-  const started = await api.call<BeginResponse>("POST", "/releases", begin);
+  const started = await api.call<BeginSiteReleaseResponse>("POST", "/releases", begin);
   if (started.unchanged) {
     const which = started.number ? `release #${started.number}` : "the live release";
     io.out(`Nothing changed: ${which} is this very build.`);
@@ -151,7 +151,7 @@ async function publish(dir: string, dryRun: boolean, io: Io): Promise<number> {
   const reissued = await upload(api, io, releaseId, started, blobs);
   if (started.uploads.length) io.out(`Uploaded ${started.uploads.length} blobs${reissued ? `, with ${reissued} fresh set(s) of URLs` : ""}.`);
 
-  let release = await api.call<Release>("POST", `/releases/${encodeURIComponent(releaseId)}/finalize`);
+  let release = await api.call<PublishedReleaseResponse>("POST", `/releases/${encodeURIComponent(releaseId)}/finalize`);
   io.out(`Release #${number}: finalizing.`);
   const timing = { ...TIMING, ...io.timing };
   const deadline = Date.now() + timing.pollTimeout;
@@ -159,7 +159,7 @@ async function publish(dir: string, dryRun: boolean, io: Io): Promise<number> {
   while (!done(release)) {
     if (Date.now() > deadline) throw new PublishError(`release #${number} is still ${release.status} after ${timing.pollTimeout / 60_000} minutes`);
     await sleep(timing.pollInterval);
-    release = await api.call<Release>("GET", `/releases/${encodeURIComponent(releaseId)}`);
+    release = await api.call<PublishedReleaseResponse>("GET", `/releases/${encodeURIComponent(releaseId)}`);
     if (release.status !== seen) io.out(`Release #${number}: ${(seen = release.status)}.`);
   }
 
@@ -177,7 +177,7 @@ async function publish(dir: string, dryRun: boolean, io: Io): Promise<number> {
   throw new PublishError(`release #${number} ${release.status}${release.failure ? `: ${release.failure}` : ""}`);
 }
 
-const done = (r: Release) => r.live || r.status === "FAILED" || r.status === "EXPIRED" || r.status === "PRUNED" || (r.status === "READY" && r.pinned);
+const done = (r: PublishedReleaseResponse) => r.live || r.status === "FAILED" || r.status === "EXPIRED" || r.status === "PRUNED" || (r.status === "READY" && r.pinned);
 
 /** PUTs the new blobs, `parallel` at a time, with retries; re-issues the URLs when they expired. */
 async function upload(api: Api, io: Io, releaseId: string, started: { uploads: { sha256: string; url: string }[]; expiresAt: string }, blobs: Map<string, BuildFile>) {
@@ -191,8 +191,8 @@ async function upload(api: Api, io: Io, releaseId: string, started: { uploads: {
 
   const refresh = () =>
     (refreshing ??= (async () => {
-      const body: UploadsRequest = { sha256: [...pending] };
-      const fresh = await api.call<UploadsResponse>("POST", `/releases/${encodeURIComponent(releaseId)}/uploads`, body);
+      const body: CreateSiteReleaseUploadsRequest = { sha256: [...pending] };
+      const fresh = await api.call<SiteReleaseUploadsResponse>("POST", `/releases/${encodeURIComponent(releaseId)}/uploads`, body);
       for (const u of fresh.uploads) urls.set(u.sha256, u.url);
       expires = Date.parse(fresh.expiresAt);
       reissued++;
@@ -259,7 +259,7 @@ async function reportFailure(io: Io): Promise<number> {
   if (!hasOidc(env)) {
     throw new PublishError('no GitHub Actions OIDC token: report-failure works only in a GitHub Actions job with "permissions: id-token: write"');
   }
-  const body: BuildFailedRequest = { client: `@commercus/storefront@${io.version}` };
+  const body: ReportFailedBuildRequest = { client: `@commercus/storefront@${io.version}` };
   const buildId = buildIdOf(env);
   if (buildId) body.buildId = buildId;
   if (env.GITHUB_SERVER_URL && env.GITHUB_REPOSITORY && env.GITHUB_RUN_ID) {

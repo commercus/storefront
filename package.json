@@ -23,7 +23,7 @@
     "build": "tsup",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "generate": "openapi-typescript api/storefront.yaml -o src/generated/storefront.ts",
+    "generate": "openapi-typescript api/storefront.yaml -o src/generated/storefront.ts && openapi-typescript api/publish.yaml -o src/generated/publish.ts",
     "sync-api": "node scripts/sync-api.mjs && npm run generate",
     "check-generated": "npm run generate && git diff --exit-code src/generated",
     "changeset": "changeset",

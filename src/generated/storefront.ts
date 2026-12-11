@@ -14,7 +14,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Starts an empty cart; send an Idempotency-Key so a retried request does not start a second */
-        post: operations["create"];
+        post: operations["createCart"];
         delete?: never;
         options?: never;
         head?: never;
@@ -28,7 +28,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_1"];
+        /** A cart with its lines and subtotal */
+        get: operations["getCart"];
         put?: never;
         post?: never;
         delete?: never;
@@ -47,7 +48,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Starts the hosted checkout of a cart that is ready; the same cart gets the same checkout */
-        post: operations["start"];
+        post: operations["startCheckout"];
         delete?: never;
         options?: never;
         head?: never;
@@ -64,7 +65,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Adds a variant, to its line if the cart has one; 409 when there is not enough stock */
-        post: operations["add"];
+        post: operations["addCartItem"];
         delete?: never;
         options?: never;
         head?: never;
@@ -81,11 +82,12 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        delete: operations["remove"];
+        /** Removes a line from the cart */
+        delete: operations["removeCartItem"];
         options?: never;
         head?: never;
         /** Sets a line's quantity; 0 removes the line */
-        patch: operations["setQuantity"];
+        patch: operations["updateCartItem"];
         trace?: never;
     };
     "/api/v1/storefront/categories": {
@@ -95,7 +97,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["categories"];
+        /** The shop's categories */
+        get: operations["storefrontListCategories"];
         put?: never;
         post?: never;
         delete?: never;
@@ -112,7 +115,7 @@ export interface paths {
             cookie?: never;
         };
         /** An order for its buyer, with the token the checkout gave the thank-you page */
-        get: operations["get"];
+        get: operations["storefrontGetOrder"];
         put?: never;
         post?: never;
         delete?: never;
@@ -129,7 +132,7 @@ export interface paths {
             cookie?: never;
         };
         /** The order's invoice as a PDF, for its buyer; 404 until it is issued, shortly after the payment */
-        get: operations["pdf"];
+        get: operations["storefrontGetOrderInvoice"];
         put?: never;
         post?: never;
         delete?: never;
@@ -146,7 +149,7 @@ export interface paths {
             cookie?: never;
         };
         /** The products for sale, by title; optionally those in one category */
-        get: operations["products"];
+        get: operations["storefrontListProducts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -162,7 +165,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["product"];
+        /** A product for sale, by its slug */
+        get: operations["storefrontGetProduct"];
         put?: never;
         post?: never;
         delete?: never;
@@ -179,7 +183,7 @@ export interface paths {
             cookie?: never;
         };
         /** The shop whose domain the request is on */
-        get: operations["shop"];
+        get: operations["storefrontGetShop"];
         put?: never;
         post?: never;
         delete?: never;
@@ -196,7 +200,7 @@ export interface paths {
             cookie?: never;
         };
         /** Today's price and stock of variants, for a static page that may be older; unknown ids are left out */
-        get: operations["variants"];
+        get: operations["listVariants"];
         put?: never;
         post?: never;
         delete?: never;
@@ -209,13 +213,13 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        AddItemRequest: {
+        AddCartItemRequest: {
             /** Format: int32 */
             quantity: number;
             /** Format: uuid */
             variantId: string;
         };
-        BuyerOrder: {
+        BuyerOrderResponse: {
             lines: components["schemas"]["OrderLineResponse"][];
             number: string;
             shippingGross: number;
@@ -228,7 +232,7 @@ export interface components {
             trackingCode?: string;
             trackingUrl?: string;
         };
-        CartLineView: {
+        CartLineResponse: {
             /** Format: int32 */
             available?: number;
             /** Format: uuid */
@@ -246,22 +250,17 @@ export interface components {
             variantId: string;
             variantTitle?: string;
         };
-        CartView: {
+        CartResponse: {
             /** Format: date-time */
             expiresAt: string;
             /** Format: int32 */
             itemCount: number;
-            lines: components["schemas"]["CartLineView"][];
+            lines: components["schemas"]["CartLineResponse"][];
             ready: boolean;
             /** @enum {string} */
             status: "ACTIVE" | "CHECKED_OUT";
             subtotal: number;
             token: string;
-        };
-        CheckoutStart: {
-            checkoutUrl: string;
-            /** Format: date-time */
-            expiresAt: string;
         };
         ImageResponse: {
             alt?: string;
@@ -291,11 +290,12 @@ export interface components {
             vatCode: "HIGH" | "LOW" | "ZERO" | "EXEMPT";
             vatPercent?: number;
         };
-        QuantityRequest: {
-            /** Format: int32 */
-            quantity: number;
+        StartCheckoutResponse: {
+            checkoutUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
-        StorefrontCategory: {
+        StorefrontCategoryResponse: {
             description?: string;
             name: string;
             parent?: string;
@@ -303,7 +303,7 @@ export interface components {
             position: number;
             slug: string;
         };
-        StorefrontProduct: {
+        StorefrontProductResponse: {
             categories: string[];
             description?: string;
             /** Format: uuid */
@@ -312,9 +312,9 @@ export interface components {
             options: components["schemas"]["OptionResponse"][];
             slug: string;
             title: string;
-            variants: components["schemas"]["StorefrontVariant"][];
+            variants: components["schemas"]["StorefrontVariantResponse"][];
         };
-        StorefrontProductSummary: {
+        StorefrontProductSummaryResponse: {
             available: boolean;
             categories: string[];
             /** Format: uuid */
@@ -324,14 +324,14 @@ export interface components {
             slug: string;
             title: string;
         };
-        StorefrontShop: {
+        StorefrontShopResponse: {
             brandColor?: string;
             name: string;
             /** @enum {string} */
             status: "DRAFT" | "LIVE" | "SUSPENDED";
             termsUrl?: string;
         };
-        StorefrontVariant: {
+        StorefrontVariantResponse: {
             available: boolean;
             /** Format: uuid */
             id: string;
@@ -342,7 +342,11 @@ export interface components {
             stock?: number;
             title?: string;
         };
-        VariantPrice: {
+        UpdateCartItemRequest: {
+            /** Format: int32 */
+            quantity: number;
+        };
+        VariantPriceResponse: {
             available: boolean;
             /** Format: uuid */
             id: string;
@@ -361,7 +365,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    create: {
+    createCart: {
         parameters: {
             query?: never;
             header?: {
@@ -379,12 +383,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CartView"];
+                    "application/json": components["schemas"]["CartResponse"];
                 };
             };
         };
     };
-    get_1: {
+    getCart: {
         parameters: {
             query?: never;
             header?: never;
@@ -401,12 +405,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CartView"];
+                    "application/json": components["schemas"]["CartResponse"];
                 };
             };
         };
     };
-    start: {
+    startCheckout: {
         parameters: {
             query?: never;
             header?: never;
@@ -423,12 +427,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CheckoutStart"];
+                    "application/json": components["schemas"]["StartCheckoutResponse"];
                 };
             };
         };
     };
-    add: {
+    addCartItem: {
         parameters: {
             query?: never;
             header?: {
@@ -442,7 +446,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddItemRequest"];
+                "application/json": components["schemas"]["AddCartItemRequest"];
             };
         };
         responses: {
@@ -452,12 +456,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CartView"];
+                    "application/json": components["schemas"]["CartResponse"];
                 };
             };
         };
     };
-    remove: {
+    removeCartItem: {
         parameters: {
             query?: never;
             header?: never;
@@ -475,12 +479,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CartView"];
+                    "application/json": components["schemas"]["CartResponse"];
                 };
             };
         };
     };
-    setQuantity: {
+    updateCartItem: {
         parameters: {
             query?: never;
             header?: never;
@@ -492,7 +496,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["QuantityRequest"];
+                "application/json": components["schemas"]["UpdateCartItemRequest"];
             };
         };
         responses: {
@@ -502,12 +506,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CartView"];
+                    "application/json": components["schemas"]["CartResponse"];
                 };
             };
         };
     };
-    categories: {
+    storefrontListCategories: {
         parameters: {
             query?: never;
             header?: never;
@@ -522,12 +526,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StorefrontCategory"][];
+                    "application/json": components["schemas"]["StorefrontCategoryResponse"][];
                 };
             };
         };
     };
-    get: {
+    storefrontGetOrder: {
         parameters: {
             query: {
                 token: string;
@@ -546,12 +550,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BuyerOrder"];
+                    "application/json": components["schemas"]["BuyerOrderResponse"];
                 };
             };
         };
     };
-    pdf: {
+    storefrontGetOrderInvoice: {
         parameters: {
             query: {
                 token: string;
@@ -575,7 +579,7 @@ export interface operations {
             };
         };
     };
-    products: {
+    storefrontListProducts: {
         parameters: {
             query?: {
                 category?: string;
@@ -592,12 +596,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StorefrontProductSummary"][];
+                    "application/json": components["schemas"]["StorefrontProductSummaryResponse"][];
                 };
             };
         };
     };
-    product: {
+    storefrontGetProduct: {
         parameters: {
             query?: never;
             header?: never;
@@ -614,12 +618,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StorefrontProduct"];
+                    "application/json": components["schemas"]["StorefrontProductResponse"];
                 };
             };
         };
     };
-    shop: {
+    storefrontGetShop: {
         parameters: {
             query?: never;
             header?: never;
@@ -634,12 +638,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["StorefrontShop"];
+                    "application/json": components["schemas"]["StorefrontShopResponse"];
                 };
             };
         };
     };
-    variants: {
+    listVariants: {
         parameters: {
             query: {
                 id: string[];
@@ -656,7 +660,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["VariantPrice"][];
+                    "application/json": components["schemas"]["VariantPriceResponse"][];
                 };
             };
         };

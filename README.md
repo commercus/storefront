@@ -162,9 +162,8 @@ yours.
 ## Developing
 
 `npm test`, `npm run typecheck`, `npm run build`. The API's types in `src/generated/` are generated
-from `api/storefront.yaml`: `npm run sync-api` fetches the current spec and regenerates them
-(`COMMERCUS_SPEC_URL` names another URL, or a file); CI fails when they are out of step. The publish API's types in `src/publish/api.ts` are written
-by hand for now; once Commercus publishes `api/publish.yaml`, they are generated from it the same
-way. Releases: add a changeset (`npm run changeset`); a version tag publishes to npm with provenance.
+from `api/storefront.yaml` and `api/publish.yaml`: `npm run sync-api` fetches the current specs and
+regenerates them (`COMMERCUS_SPEC_URL` names another base URL, or a directory with both specs); CI
+fails when they are out of step. Releases: add a changeset (`npm run changeset`); a version tag publishes to npm with provenance.
 
 MIT licensed.

@@ -16,5 +16,5 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      # The API's types must be what api/storefront.yaml generates.
+      # The APIs' types must be what api/storefront.yaml and api/publish.yaml generate.
       - run: npm run check-generated
