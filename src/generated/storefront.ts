@@ -178,7 +178,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The shop the public key belongs to */
+        /** The shop whose domain the request is on */
         get: operations["shop"];
         put?: never;
         post?: never;
@@ -409,9 +409,7 @@ export interface operations {
     start: {
         parameters: {
             query?: never;
-            header?: {
-                Origin?: string;
-            };
+            header?: never;
             path: {
                 token: string;
             };
