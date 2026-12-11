@@ -1,11 +1,18 @@
 openapi: 3.1.0
 info:
+  description: "Called by a shop's static site on its own origin: the request's host\
+    \ names the shop, so there is no key and no CORS."
   title: Commercus Storefront API
   version: 1.0.0
 servers:
-- url: https://api.commercus.nl
+- description: The shop's own domain
+  url: "https://{shopDomain}"
+  variables:
+    shopDomain:
+      default: 3dprintkoning.eu
+      description: "The shop's domain, on which its site is served"
 paths:
-  /v1/carts:
+  /api/v1/storefront/carts:
     post:
       operationId: create
       parameters:
@@ -22,13 +29,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/CartView"
           description: Created
-      security:
-      - shopKey: []
       summary: Starts an empty cart; send an Idempotency-Key so a retried request
         does not start a second
       tags:
       - Cart
-  /v1/carts/{token}:
+  /api/v1/storefront/carts/{token}:
     get:
       operationId: get_1
       parameters:
@@ -44,22 +49,15 @@ paths:
               schema:
                 $ref: "#/components/schemas/CartView"
           description: OK
-      security:
-      - shopKey: []
       tags:
       - Cart
-  /v1/carts/{token}/checkout:
+  /api/v1/storefront/carts/{token}/checkout:
     post:
       operationId: start
       parameters:
       - in: path
         name: token
         required: true
-        schema:
-          type: string
-      - in: header
-        name: Origin
-        required: false
         schema:
           type: string
       responses:
@@ -69,13 +67,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/CheckoutStart"
           description: OK
-      security:
-      - shopKey: []
       summary: Starts the hosted checkout of a cart that is ready; the same cart gets
         the same checkout
       tags:
       - Checkout
-  /v1/carts/{token}/items:
+  /api/v1/storefront/carts/{token}/items:
     post:
       operationId: add
       parameters:
@@ -103,13 +99,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/CartView"
           description: OK
-      security:
-      - shopKey: []
       summary: "Adds a variant, to its line if the cart has one; 409 when there is\
         \ not enough stock"
       tags:
       - Cart
-  /v1/carts/{token}/items/{lineId}:
+  /api/v1/storefront/carts/{token}/items/{lineId}:
     delete:
       operationId: remove
       parameters:
@@ -131,8 +125,6 @@ paths:
               schema:
                 $ref: "#/components/schemas/CartView"
           description: OK
-      security:
-      - shopKey: []
       tags:
       - Cart
     patch:
@@ -162,12 +154,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/CartView"
           description: OK
-      security:
-      - shopKey: []
       summary: Sets a line's quantity; 0 removes the line
       tags:
       - Cart
-  /v1/categories:
+  /api/v1/storefront/categories:
     get:
       operationId: categories
       responses:
@@ -179,11 +169,9 @@ paths:
                 items:
                   $ref: "#/components/schemas/StorefrontCategory"
           description: OK
-      security:
-      - shopKey: []
       tags:
       - Catalog
-  /v1/orders/{id}:
+  /api/v1/storefront/orders/{id}:
     get:
       operationId: get
       parameters:
@@ -205,13 +193,11 @@ paths:
               schema:
                 $ref: "#/components/schemas/BuyerOrder"
           description: OK
-      security:
-      - shopKey: []
       summary: "An order for its buyer, with the token the checkout gave the thank-you\
         \ page"
       tags:
       - Orders
-  /v1/orders/{id}/invoice:
+  /api/v1/storefront/orders/{id}/invoice:
     get:
       operationId: pdf
       parameters:
@@ -234,26 +220,11 @@ paths:
                 type: string
                 format: byte
           description: OK
-      security:
-      - shopKey: []
       summary: "The order's invoice as a PDF, for its buyer; 404 until it is issued,\
         \ shortly after the payment"
       tags:
       - Orders
-  /v1/ping:
-    get:
-      operationId: ping
-      responses:
-        "200":
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Pong"
-          description: OK
-      summary: Checks that the storefront API is reachable
-      tags:
-      - Ping
-  /v1/products:
+  /api/v1/storefront/products:
     get:
       operationId: products
       parameters:
@@ -271,12 +242,10 @@ paths:
                 items:
                   $ref: "#/components/schemas/StorefrontProductSummary"
           description: OK
-      security:
-      - shopKey: []
       summary: "The products for sale, by title; optionally those in one category"
       tags:
       - Catalog
-  /v1/products/{slug}:
+  /api/v1/storefront/products/{slug}:
     get:
       operationId: product
       parameters:
@@ -292,11 +261,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/StorefrontProduct"
           description: OK
-      security:
-      - shopKey: []
       tags:
       - Catalog
-  /v1/shop:
+  /api/v1/storefront/shop:
     get:
       operationId: shop
       responses:
@@ -306,12 +273,10 @@ paths:
               schema:
                 $ref: "#/components/schemas/StorefrontShop"
           description: OK
-      security:
-      - shopKey: []
-      summary: The shop the public key belongs to
+      summary: The shop whose domain the request is on
       tags:
       - Shop
-  /v1/variants:
+  /api/v1/storefront/variants:
     get:
       operationId: variants
       parameters:
@@ -332,8 +297,6 @@ paths:
                 items:
                   $ref: "#/components/schemas/VariantPrice"
           description: OK
-      security:
-      - shopKey: []
       summary: "Today's price and stock of variants, for a static page that may be\
         \ older; unknown ids are left out"
       tags:
@@ -543,13 +506,6 @@ components:
       - unitGross
       - variantId
       - vatCode
-    Pong:
-      type: object
-      properties:
-        status:
-          type: string
-      required:
-      - status
     QuantityRequest:
       type: object
       properties:
@@ -710,13 +666,14 @@ components:
   securitySchemes:
     bearer:
       bearerFormat: JWT
-      description: An access token of Keycloak realm commercus. Members of several
-        shops name one in X-Shop-Id.
+      description: "An access token of Keycloak realm commercus (scripts/admin-token.sh),\
+        \ for scripts on the operator's API."
       scheme: bearer
       type: http
-    shopKey:
-      description: "The shop's public key (pk_...); it is in the site's HTML, so it\
-        \ identifies the shop and grants nothing more."
-      in: header
-      name: X-Shop-Key
+    session:
+      description: "The admin app's login session (GET /api/auth/login). A change\
+        \ needs the header X-Requested-With: commercus. Members of several shops name\
+        \ one in X-Shop-Id."
+      in: cookie
+      name: __Host-commercus_session
       type: apiKey

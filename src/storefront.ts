@@ -9,10 +9,12 @@ export interface TokenStorage {
 }
 
 export interface StorefrontOptions {
-  /** The API, e.g. `https://api.commercus.nl`. */
-  apiBase: string;
-  /** The shop's public key, `pk_…`: safe in a page, it identifies the shop and grants nothing more. */
-  shopKey: string;
+  /**
+   * The shop's own origin, e.g. `https://jouwwinkel.nl`. Leave it out in the browser: the API is at
+   * `/api/v1/storefront` on the site itself, and the shop is the one whose domain that is. Give it at
+   * build time or on a server, where there is no page to be relative to.
+   */
+  origin?: string;
   /** Where the cart token lives; `null` keeps it in memory only (tests, server-side rendering). */
   storage?: TokenStorage | null;
   /** Defaults to the global `fetch`. */
@@ -22,9 +24,12 @@ export interface StorefrontOptions {
 /** The cart as last seen: `undefined` before the first look, `null` when the visitor has none. */
 export type CartSnapshot = Cart | null | undefined;
 
+/** Where the storefront API lives on a shop's origin. */
+export const API_PATH = "/api/v1/storefront";
+
 export interface Storefront {
-  readonly apiBase: string;
-  readonly shopKey: string;
+  /** The origin the API is called on; `""` for the page's own. */
+  readonly origin: string;
 
   shop(): Promise<Shop>;
   /** The products for sale, by title; optionally those in one category. */
@@ -57,6 +62,8 @@ export interface Storefront {
   order(id: string, token: string): Promise<Order>;
   /** The order's invoice as PDF; 404 until it is issued, shortly after the payment. */
   invoice(id: string, token: string): Promise<Blob>;
+  /** The address of the order's invoice, for a plain link: on the shop's own origin, no key needed. */
+  invoiceUrl(id: string, token: string): string;
   /** Downloads the invoice in a browser, as `factuur.pdf`. */
   downloadInvoice(id: string, token: string, filename?: string): Promise<void>;
 }
@@ -81,32 +88,43 @@ function memoryStorage(): TokenStorage {
 
 const newKey = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
 
-/** A client of a shop's storefront API. Make one per shop and page, and share it. */
-export function createStorefront(options: StorefrontOptions): Storefront {
-  const apiBase = options.apiBase.replace(/\/+$/, "");
-  const shopKey = options.shopKey;
+/** Where the cart's token is kept. One shop per origin, so one key will do. */
+export const CART_KEY = "commercus-cart";
+
+/** The problem document (RFC 9457) the API answers a refusal with. */
+interface Problem {
+  code?: unknown;
+  detail?: unknown;
+}
+
+async function refusal(response: Response): Promise<StorefrontError> {
+  const problem = (await response.json().catch(() => ({}))) as Problem | null;
+  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
+  return new StorefrontError(response.status, text(problem?.detail), text(problem?.code));
+}
+
+/** A client of a shop's storefront API. Make one per page, and share it. */
+export function createStorefront(options: StorefrontOptions = {}): Storefront {
+  const origin = (options.origin ?? "").replace(/\/+$/, "");
+  const api = origin + API_PATH;
   const doFetch = options.fetch ?? ((...args: Parameters<typeof fetch>) => fetch(...args));
   const storage: TokenStorage = (options.storage === undefined ? browserStorage() : options.storage) ?? memoryStorage();
-  const cartKey = `commercus-cart:${shopKey}`;
+  const cartKey = CART_KEY;
 
   let snapshot: CartSnapshot;
   let loading: Promise<Cart | null> | undefined;
   const listeners = new Set<(cart: Cart | null) => void>();
 
   async function request<T>(method: string, path: string, body?: unknown, headers?: Record<string, string>): Promise<T> {
-    const response = await doFetch(apiBase + path, {
+    const response = await doFetch(api + path, {
       method,
       headers: {
-        "X-Shop-Key": shopKey,
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...headers,
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    if (!response.ok) {
-      const problem = (await response.json().catch(() => ({}))) as { detail?: string };
-      throw new StorefrontError(response.status, problem.detail);
-    }
+    if (!response.ok) throw await refusal(response);
     return (response.status === 204 ? null : await response.json()) as T;
   }
 
@@ -122,7 +140,7 @@ export function createStorefront(options: StorefrontOptions): Storefront {
     const token = storage.getItem(cartKey);
     if (!token) return settle(null);
     try {
-      const cart = await request<Cart>("GET", `/v1/carts/${encodeURIComponent(token)}`);
+      const cart = await request<Cart>("GET", `/carts/${encodeURIComponent(token)}`);
       // A checked-out cart became an order: the visitor starts afresh.
       return settle(cart.status === "ACTIVE" ? cart : null);
     } catch (e) {
@@ -134,21 +152,20 @@ export function createStorefront(options: StorefrontOptions): Storefront {
   async function current(create: boolean): Promise<Cart | null> {
     const cart = snapshot === undefined ? await storefront.cart() : snapshot;
     if (cart || !create) return cart;
-    return settle(await request<Cart>("POST", "/v1/carts", undefined, { "Idempotency-Key": newKey() }));
+    return settle(await request<Cart>("POST", "/carts", undefined, { "Idempotency-Key": newKey() }));
   }
 
   const storefront: Storefront = {
-    apiBase,
-    shopKey,
+    origin,
 
-    shop: () => request("GET", "/v1/shop"),
-    products: (opts) => request("GET", "/v1/products" + (opts?.category ? `?category=${encodeURIComponent(opts.category)}` : "")),
-    product: (slug) => request("GET", `/v1/products/${encodeURIComponent(slug)}`),
-    categories: () => request("GET", "/v1/categories"),
+    shop: () => request("GET", "/shop"),
+    products: (opts) => request("GET", "/products" + (opts?.category ? `?category=${encodeURIComponent(opts.category)}` : "")),
+    product: (slug) => request("GET", `/products/${encodeURIComponent(slug)}`),
+    categories: () => request("GET", "/categories"),
     prices: (ids) =>
       ids.length === 0
         ? Promise.resolve([])
-        : request("GET", "/v1/variants?" + [...new Set(ids)].map((id) => `id=${encodeURIComponent(id)}`).join("&")),
+        : request("GET", "/variants?" + [...new Set(ids)].map((id) => `id=${encodeURIComponent(id)}`).join("&")),
 
     cart(opts) {
       if (opts?.refresh || snapshot === undefined) {
@@ -168,39 +185,38 @@ export function createStorefront(options: StorefrontOptions): Storefront {
     async add(variantId, quantity = 1) {
       let cart = (await current(true))!;
       try {
-        cart = await request<Cart>("POST", `/v1/carts/${cart.token}/items`, { variantId, quantity }, { "Idempotency-Key": newKey() });
+        cart = await request<Cart>("POST", `/carts/${cart.token}/items`, { variantId, quantity }, { "Idempotency-Key": newKey() });
       } catch (e) {
         // The cart expired or was checked out meanwhile: once more, on a new one.
-        if (!(e instanceof StorefrontError) || e.status !== 404) throw e;
+        if (!(e instanceof StorefrontError) || !(e.status === 404 || e.cartCheckedOut)) throw e;
         settle(null);
         const fresh = (await current(true))!;
-        cart = await request<Cart>("POST", `/v1/carts/${fresh.token}/items`, { variantId, quantity }, { "Idempotency-Key": newKey() });
+        cart = await request<Cart>("POST", `/carts/${fresh.token}/items`, { variantId, quantity }, { "Idempotency-Key": newKey() });
       }
       return settle(cart)!;
     },
     async update(lineId, quantity) {
       const cart = await current(false);
       if (!cart) return null;
-      return settle(await request<Cart>("PATCH", `/v1/carts/${cart.token}/items/${encodeURIComponent(lineId)}`, { quantity }));
+      return settle(await request<Cart>("PATCH", `/carts/${cart.token}/items/${encodeURIComponent(lineId)}`, { quantity }));
     },
     remove: (lineId) => storefront.update(lineId, 0),
     async checkout(opts) {
       const cart = await current(false);
-      if (!cart) throw new StorefrontError(404, "There is no cart to check out");
-      const { checkoutUrl } = await request<{ checkoutUrl: string }>("POST", `/v1/carts/${cart.token}/checkout`);
+      if (!cart) throw new StorefrontError(404, "There is no cart to check out", "NOT_FOUND");
+      const { checkoutUrl } = await request<{ checkoutUrl: string }>("POST", `/carts/${cart.token}/checkout`);
       if (opts?.navigate !== false && typeof window !== "undefined") window.location.assign(checkoutUrl);
       return checkoutUrl;
     },
     forgetCart: () => void settle(null),
 
-    order: (id, token) => request("GET", `/v1/orders/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`),
+    order: (id, token) => request("GET", `/orders/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}`),
     async invoice(id, token) {
-      const response = await doFetch(`${apiBase}/v1/orders/${encodeURIComponent(id)}/invoice?token=${encodeURIComponent(token)}`, {
-        headers: { "X-Shop-Key": shopKey },
-      });
-      if (!response.ok) throw new StorefrontError(response.status);
+      const response = await doFetch(storefront.invoiceUrl(id, token));
+      if (!response.ok) throw await refusal(response);
       return response.blob();
     },
+    invoiceUrl: (id, token) => `${api}/orders/${encodeURIComponent(id)}/invoice?token=${encodeURIComponent(token)}`,
     async downloadInvoice(id, token, filename = "factuur.pdf") {
       const url = URL.createObjectURL(await storefront.invoice(id, token));
       const link = Object.assign(document.createElement("a"), { href: url, download: filename });

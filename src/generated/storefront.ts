@@ -4,7 +4,7 @@
  */
 
 export interface paths {
-    "/v1/carts": {
+    "/api/v1/storefront/carts": {
         parameters: {
             query?: never;
             header?: never;
@@ -21,7 +21,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/carts/{token}": {
+    "/api/v1/storefront/carts/{token}": {
         parameters: {
             query?: never;
             header?: never;
@@ -37,7 +37,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/carts/{token}/checkout": {
+    "/api/v1/storefront/carts/{token}/checkout": {
         parameters: {
             query?: never;
             header?: never;
@@ -54,7 +54,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/carts/{token}/items": {
+    "/api/v1/storefront/carts/{token}/items": {
         parameters: {
             query?: never;
             header?: never;
@@ -71,7 +71,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/carts/{token}/items/{lineId}": {
+    "/api/v1/storefront/carts/{token}/items/{lineId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -88,7 +88,7 @@ export interface paths {
         patch: operations["setQuantity"];
         trace?: never;
     };
-    "/v1/categories": {
+    "/api/v1/storefront/categories": {
         parameters: {
             query?: never;
             header?: never;
@@ -104,7 +104,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/orders/{id}": {
+    "/api/v1/storefront/orders/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -121,7 +121,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/orders/{id}/invoice": {
+    "/api/v1/storefront/orders/{id}/invoice": {
         parameters: {
             query?: never;
             header?: never;
@@ -138,24 +138,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/ping": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Checks that the storefront API is reachable */
-        get: operations["ping"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/products": {
+    "/api/v1/storefront/products": {
         parameters: {
             query?: never;
             header?: never;
@@ -172,7 +155,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/products/{slug}": {
+    "/api/v1/storefront/products/{slug}": {
         parameters: {
             query?: never;
             header?: never;
@@ -188,14 +171,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/shop": {
+    "/api/v1/storefront/shop": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** The shop the public key belongs to */
+        /** The shop whose domain the request is on */
         get: operations["shop"];
         put?: never;
         post?: never;
@@ -205,7 +188,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/variants": {
+    "/api/v1/storefront/variants": {
         parameters: {
             query?: never;
             header?: never;
@@ -307,9 +290,6 @@ export interface components {
             /** @enum {string} */
             vatCode: "HIGH" | "LOW" | "ZERO" | "EXEMPT";
             vatPercent?: number;
-        };
-        Pong: {
-            status: string;
         };
         QuantityRequest: {
             /** Format: int32 */
@@ -429,9 +409,7 @@ export interface operations {
     start: {
         parameters: {
             query?: never;
-            header?: {
-                Origin?: string;
-            };
+            header?: never;
             path: {
                 token: string;
             };
@@ -593,26 +571,6 @@ export interface operations {
                 };
                 content: {
                     "application/pdf": string;
-                };
-            };
-        };
-    };
-    ping: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Pong"];
                 };
             };
         };

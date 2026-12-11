@@ -2,7 +2,7 @@ import type { components } from "./generated/storefront.js";
 
 type Schemas = components["schemas"];
 
-/** The shop the public key belongs to. */
+/** The shop whose domain the API is asked on. */
 export type Shop = Schemas["StorefrontShop"];
 /** A product in a list: lowest price, first image, categories. */
 export type ProductSummary = Schemas["StorefrontProductSummary"];

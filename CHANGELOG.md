@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.3.0
+
+Breaking: the storefront API is on the shop's own domain, and Commercus publishes the site there.
+0.2.0 was never published: this release is the whole step from 0.1.
+
+### The storefront API on the shop's own domain
+
+- `createStorefront({ origin?, storage?, fetch? })` calls `${origin ?? ""}/api/v1/storefront/...`
+  and sends no `X-Shop-Key`; `apiBase` and `shopKey` are gone. In the browser, `createStorefront()`
+  is all it takes; at build time, `createStorefront({ origin: process.env.SITE_URL, storage: null })`.
+- The cart is kept in localStorage under `commercus-cart`: visitors start with an empty cart once.
+- `invoiceUrl(id, token)`: a plain link to the invoice.
+- `StorefrontError` carries the problem document's `code` next to `detail`, and has `rateLimited`;
+  `add()` starts a new cart when the old one was checked out meanwhile.
+- The web components need no `commercus:api` or `commercus:key` meta tags.
+- New: `@commercus/storefront/astro`, an Astro integration whose dev server passes `/api` on to the
+  shop at `COMMERCUS_SHOP_URL`, else `SITE_URL`.
+
+### Publishing the site
+
+- New: the `commercus-storefront` bin (Node 20 or later). `commercus-storefront publish dist`
+  publishes a built site to Commercus from a GitHub Actions job with `id-token: write`: no key or
+  secret, the job's OIDC token names the repository and so the shop.
+- It checks the build against Commercus' rules first (a root `index.html`, at most 10,000 files,
+  25 MB a file and 250 MB in all, clean NFC paths, the extension allowlist), sends the manifest,
+  uploads only the files Commercus lacks to presigned URLs, six at a time with retries, and waits
+  until the release is live. The outcome goes to the job summary. A build that is live already is
+  not published again.
+- `--dry-run` checks a build anywhere, without publishing. `report-failure` tells Commercus a build
+  failed, for an `if: failure()` step.
+- `COMMERCUS_PUBLISH_URL` (default `https://api.commercus.nl/api/v1/publish`) and
+  `COMMERCUS_PUBLISH_AUDIENCE` (default its origin) point it elsewhere; `SITE_URL` is the shop's
+  address; a `build_id` workflow input ties the release to the rebuild Commercus asked for.
+
 ## 0.1.2
 
 - Published with provenance. No changes to the code.

@@ -6,6 +6,9 @@ export default defineConfig({
     "hooks/preact": "src/hooks/preact.ts",
     "hooks/react": "src/hooks/react.ts",
     elements: "src/elements/index.ts",
+    astro: "src/astro.ts",
+    // The bin, not an export: `commercus-storefront publish dist`.
+    cli: "src/cli.ts",
   },
   format: ["esm"],
   dts: true,

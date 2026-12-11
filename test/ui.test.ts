@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { h, render } from "preact";
 import { act } from "preact/test-utils";
-import { beforeEach, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createStorefront } from "../src/index.js";
 import { useCart } from "../src/hooks/preact.js";
 import { fakeApi } from "./fake-api.js";
@@ -9,7 +9,7 @@ import { fakeApi } from "./fake-api.js";
 describe("the Preact hook", () => {
   it("shows the cart and follows its changes", async () => {
     const api = fakeApi();
-    const storefront = createStorefront({ apiBase: "https://api.test", shopKey: "pk_test", storage: null, fetch: api.fetch });
+    const storefront = createStorefront({ storage: null, fetch: api.fetch });
     function Badge() {
       const { count, loading } = useCart(storefront);
       return h("span", null, loading ? "…" : String(count));
@@ -25,10 +25,6 @@ describe("the Preact hook", () => {
 });
 
 describe("the web components", () => {
-  beforeEach(() => {
-    document.head.innerHTML = '<meta name="commercus:api" content="https://api.test"><meta name="commercus:key" content="pk_test">';
-  });
-
   it("add to the cart from plain HTML and count it", async () => {
     const api = fakeApi();
     globalThis.fetch = api.fetch as typeof fetch;

@@ -1,20 +1,22 @@
 {
   "name": "@commercus/storefront",
-  "version": "0.1.2",
-  "description": "The storefront API of the Commercus webshop platform: catalogue, live prices and stock, the cart and the hosted checkout. For any frontend; Preact and React hooks and web components included.",
+  "version": "0.3.0",
+  "description": "The storefront API of the Commercus webshop platform: catalogue, live prices and stock, the cart and the hosted checkout. For any frontend; Preact and React hooks, web components, and a bin that publishes the built site.",
   "license": "MIT",
   "type": "module",
   "repository": { "type": "git", "url": "git+https://github.com/commercus/storefront.git" },
   "homepage": "https://github.com/commercus/storefront#readme",
   "bugs": "https://github.com/commercus/storefront/issues",
-  "keywords": ["commercus", "webshop", "ecommerce", "storefront", "cart", "checkout", "headless"],
-  "sideEffects": ["./dist/elements.js"],
+  "keywords": ["commercus", "webshop", "ecommerce", "storefront", "cart", "checkout", "headless", "astro"],
+  "bin": { "commercus-storefront": "dist/cli.js" },
+  "sideEffects": ["./dist/elements.js", "./dist/cli.js"],
   "files": ["dist", "README.md", "LICENSE"],
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
     "./hooks/preact": { "types": "./dist/hooks/preact.d.ts", "import": "./dist/hooks/preact.js" },
     "./hooks/react": { "types": "./dist/hooks/react.d.ts", "import": "./dist/hooks/react.js" },
-    "./elements": { "types": "./dist/elements.d.ts", "import": "./dist/elements.js" }
+    "./elements": { "types": "./dist/elements.d.ts", "import": "./dist/elements.js" },
+    "./astro": { "types": "./dist/astro.d.ts", "import": "./dist/astro.js" }
   },
   "engines": { "node": ">=20" },
   "scripts": {
