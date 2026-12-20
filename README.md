@@ -19,7 +19,7 @@ npm install @commercus/storefront
 ## The client
 
 ```ts
-import { createStorefront, formatPrice } from "@commercus/storefront";
+import { createStorefront, formatPrice, imagesFor } from "@commercus/storefront";
 
 const shop = createStorefront();                 // in the browser: the page's own domain
 
@@ -32,6 +32,7 @@ shop.onChange((cart) => console.log(cart?.itemCount));
 await shop.checkout();                            // off to the hosted checkout
 
 formatPrice(product.variants[0].priceGross);      // "€ 12,50"
+imagesFor(product, chosen);                       // the gallery, the chosen variant's own image first
 ```
 
 At build time or on a server there is no page to be relative to: name the shop's domain, and keep
