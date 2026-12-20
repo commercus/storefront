@@ -293,7 +293,7 @@ components:
           type: string
         runUrl:
           type: string
-          description: "The run's page, â¦/actions/runs/<id>/attempts/<attempt>"
+          description: "The run's page, …/actions/runs/<id>/attempts/<attempt>"
     SiteReleaseUploadsResponse:
       type: object
       properties:
@@ -318,6 +318,21 @@ components:
       - sha256
       - url
   securitySchemes:
+    apiToken:
+      bearerFormat: sk_…
+      description: "A shop API token, made by the shop's owner in the admin app (Koppelingen):\
+        \ Authorization: Bearer sk_…. It names its shop (no X-Shop-Id needed) and\
+        \ grants only the rights it was given. Not for /api/v1/admin/me or the signups."
+      scheme: bearer
+      type: http
+    appToken:
+      bearerFormat: JWT
+      description: "A shop app's token: an access token of Keycloak realm commercus\
+        \ for a member who logged in through one of the apps Commercus is configured\
+        \ with (Printstudio), audience <API>/api/v1/admin. The member's own rights;\
+        \ X-Shop-Id names the shop. Not for the signups."
+      scheme: bearer
+      type: http
     bearer:
       bearerFormat: JWT
       description: "An access token of Keycloak realm commercus (scripts/admin-token.sh),\

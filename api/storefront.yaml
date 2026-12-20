@@ -19,7 +19,7 @@ paths:
       - description: "Makes a retry safe: the same key gets the same cart"
         in: header
         name: Idempotency-Key
-        required: false
+        required: true
         schema:
           type: string
       responses:
@@ -29,8 +29,8 @@ paths:
               schema:
                 $ref: "#/components/schemas/CartResponse"
           description: Created
-      summary: Starts an empty cart; send an Idempotency-Key so a retried request
-        does not start a second
+      summary: Starts an empty cart; the Idempotency-Key makes a retried request return
+        the same cart
       tags:
       - Cart
   /api/v1/storefront/carts/{token}:
@@ -84,7 +84,7 @@ paths:
       - description: "Makes a retry safe: the same key adds once"
         in: header
         name: Idempotency-Key
-        required: false
+        required: true
         schema:
           type: string
       requestBody:
@@ -324,12 +324,22 @@ components:
     BuyerOrderResponse:
       type: object
       properties:
+        fulfilment:
+          type: string
+          enum:
+          - SHIP
+          - PICKUP
         lines:
           type: array
           items:
             $ref: "#/components/schemas/OrderLineResponse"
         number:
           type: string
+        paymentMethod:
+          type: string
+          enum:
+          - ONLINE
+          - CASH
         shippingGross:
           type: number
         shippingMethod:
@@ -354,8 +364,10 @@ components:
         trackingUrl:
           type: string
       required:
+      - fulfilment
       - lines
       - number
+      - paymentMethod
       - shippingGross
       - shippingMethod
       - status
@@ -596,8 +608,12 @@ components:
       properties:
         brandColor:
           type: string
+        cash:
+          type: boolean
         name:
           type: string
+        pickup:
+          type: boolean
         status:
           type: string
           enum:
@@ -607,7 +623,9 @@ components:
         termsUrl:
           type: string
       required:
+      - cash
       - name
+      - pickup
       - status
     StorefrontVariantResponse:
       type: object
@@ -615,6 +633,9 @@ components:
         available:
           type: boolean
         id:
+          type: string
+          format: uuid
+        imageId:
           type: string
           format: uuid
         optionValues:
@@ -668,6 +689,21 @@ components:
       - priceGross
       - productId
   securitySchemes:
+    apiToken:
+      bearerFormat: sk_…
+      description: "A shop API token, made by the shop's owner in the admin app (Koppelingen):\
+        \ Authorization: Bearer sk_…. It names its shop (no X-Shop-Id needed) and\
+        \ grants only the rights it was given. Not for /api/v1/admin/me or the signups."
+      scheme: bearer
+      type: http
+    appToken:
+      bearerFormat: JWT
+      description: "A shop app's token: an access token of Keycloak realm commercus\
+        \ for a member who logged in through one of the apps Commercus is configured\
+        \ with (Printstudio), audience <API>/api/v1/admin. The member's own rights;\
+        \ X-Shop-Id names the shop. Not for the signups."
+      scheme: bearer
+      type: http
     bearer:
       bearerFormat: JWT
       description: "An access token of Keycloak realm commercus (scripts/admin-token.sh),\

@@ -13,7 +13,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Starts an empty cart; send an Idempotency-Key so a retried request does not start a second */
+        /** Starts an empty cart; the Idempotency-Key makes a retried request return the same cart */
         post: operations["createCart"];
         delete?: never;
         options?: never;
@@ -220,8 +220,12 @@ export interface components {
             variantId: string;
         };
         BuyerOrderResponse: {
+            /** @enum {string} */
+            fulfilment: "SHIP" | "PICKUP";
             lines: components["schemas"]["OrderLineResponse"][];
             number: string;
+            /** @enum {string} */
+            paymentMethod: "ONLINE" | "CASH";
             shippingGross: number;
             shippingMethod: string;
             /** @enum {string} */
@@ -326,7 +330,9 @@ export interface components {
         };
         StorefrontShopResponse: {
             brandColor?: string;
+            cash: boolean;
             name: string;
+            pickup: boolean;
             /** @enum {string} */
             status: "DRAFT" | "LIVE" | "SUSPENDED";
             termsUrl?: string;
@@ -335,6 +341,8 @@ export interface components {
             available: boolean;
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            imageId?: string;
             optionValues: string[];
             priceGross: number;
             sku: string;
@@ -368,9 +376,9 @@ export interface operations {
     createCart: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description Makes a retry safe: the same key gets the same cart */
-                "Idempotency-Key"?: string;
+                "Idempotency-Key": string;
             };
             path?: never;
             cookie?: never;
@@ -435,9 +443,9 @@ export interface operations {
     addCartItem: {
         parameters: {
             query?: never;
-            header?: {
+            header: {
                 /** @description Makes a retry safe: the same key adds once */
-                "Idempotency-Key"?: string;
+                "Idempotency-Key": string;
             };
             path: {
                 token: string;

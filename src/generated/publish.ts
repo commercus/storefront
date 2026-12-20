@@ -153,7 +153,7 @@ export interface components {
             /** Format: uuid */
             buildId?: string;
             client?: string;
-            /** @description The run's page, â¦/actions/runs/<id>/attempts/<attempt> */
+            /** @description The run's page, …/actions/runs/<id>/attempts/<attempt> */
             runUrl?: string;
         };
         SiteReleaseUploadsResponse: {
