@@ -11,6 +11,8 @@ export type Product = Schemas["StorefrontProductResponse"];
 export type Variant = Schemas["StorefrontVariantResponse"];
 export type ProductOption = Schemas["OptionResponse"];
 export type ProductImage = Schemas["ImageResponse"];
+/** A 360° view: frames to turn through, for one variant (`variantId`) or the product as a whole (null). */
+export type ProductSpin = Schemas["SpinResponse"];
 export type Category = Schemas["StorefrontCategoryResponse"];
 /** Today's price and stock of a variant. */
 export type VariantPrice = Schemas["VariantPriceResponse"];

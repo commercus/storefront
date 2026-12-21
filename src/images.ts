@@ -1,4 +1,4 @@
-import type { Product, ProductImage, Variant } from "./types.js";
+import type { Product, ProductImage, ProductSpin, Variant } from "./types.js";
 
 /**
  * A product's images for a gallery, the chosen [variant]'s own image first (its `imageId`, set in the
@@ -8,4 +8,13 @@ import type { Product, ProductImage, Variant } from "./types.js";
 export function imagesFor(product: Product, variant?: Variant | null): ProductImage[] {
   const own = variant?.imageId ? product.images.find((image) => image.id === variant.imageId) : undefined;
   return own ? [own, ...product.images.filter((image) => image !== own)] : product.images;
+}
+
+/**
+ * The 360° view to show for the chosen [variant]: its own (made per colour, say), else the product's,
+ * else none. Its `frames` are in the order the view turns through them.
+ */
+export function spinFor(product: Product, variant?: Variant | null): ProductSpin | undefined {
+  const own = variant ? product.spins.find((spin) => spin.variantId === variant.id) : undefined;
+  return own ?? product.spins.find((spin) => !spin.variantId);
 }

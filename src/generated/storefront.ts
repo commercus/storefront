@@ -294,6 +294,11 @@ export interface components {
             vatCode: "HIGH" | "LOW" | "ZERO" | "EXEMPT";
             vatPercent?: number;
         };
+        SpinResponse: {
+            frames: components["schemas"]["ImageResponse"][];
+            /** Format: uuid */
+            variantId?: string;
+        };
         StartCheckoutResponse: {
             checkoutUrl: string;
             /** Format: date-time */
@@ -315,6 +320,7 @@ export interface components {
             images: components["schemas"]["ImageResponse"][];
             options: components["schemas"]["OptionResponse"][];
             slug: string;
+            spins: components["schemas"]["SpinResponse"][];
             title: string;
             variants: components["schemas"]["StorefrontVariantResponse"][];
         };
@@ -329,8 +335,10 @@ export interface components {
             title: string;
         };
         StorefrontShopResponse: {
+            accentColor?: string;
             brandColor?: string;
             cash: boolean;
+            logoUrl?: string;
             name: string;
             pickup: boolean;
             /** @enum {string} */
@@ -421,7 +429,9 @@ export interface operations {
     startCheckout: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "X-Commercus-Preview"?: string;
+            };
             path: {
                 token: string;
             };
