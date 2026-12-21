@@ -34,6 +34,11 @@ describe("a product's 360° view for a variant", () => {
     expect(spinFor(spun)?.variantId).toBeNull();
   });
 
+  it("is none for a product from an API without views", () => {
+    const { spins: _, ...older } = product as Product & { spins: unknown };
+    expect(spinFor(older as unknown as Product, product.variants[0])).toBeUndefined();
+  });
+
   it("is none when the product has none, or only another variant's", () => {
     expect(spinFor(product, product.variants[0])).toBeUndefined();
     const other = { ...product, spins: [spin("zwart")] } as unknown as Product;
