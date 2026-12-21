@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.1
+
+### Patch Changes
+
+- 5ba9bd5: `spinFor()` no longer fails on a product without `spins`, as a Commercus without 360° views gives it: such a product has none.
+
 ## 0.5.0
 
 ### Minor Changes
