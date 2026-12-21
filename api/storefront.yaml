@@ -61,6 +61,11 @@ paths:
         required: true
         schema:
           type: string
+      - in: header
+        name: X-Commercus-Preview
+        required: false
+        schema:
+          type: string
       responses:
         "200":
           content:
@@ -511,6 +516,18 @@ components:
       - unitGross
       - variantId
       - vatCode
+    SpinResponse:
+      type: object
+      properties:
+        frames:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImageResponse"
+        variantId:
+          type: string
+          format: uuid
+      required:
+      - frames
     StartCheckoutResponse:
       type: object
       properties:
@@ -562,6 +579,10 @@ components:
             $ref: "#/components/schemas/OptionResponse"
         slug:
           type: string
+        spins:
+          type: array
+          items:
+            $ref: "#/components/schemas/SpinResponse"
         title:
           type: string
         variants:
@@ -574,6 +595,7 @@ components:
       - images
       - options
       - slug
+      - spins
       - title
       - variants
     StorefrontProductSummaryResponse:
@@ -606,10 +628,14 @@ components:
     StorefrontShopResponse:
       type: object
       properties:
+        accentColor:
+          type: string
         brandColor:
           type: string
         cash:
           type: boolean
+        logoUrl:
+          type: string
         name:
           type: string
         pickup:
