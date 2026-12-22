@@ -32,7 +32,7 @@ shop.onChange((cart) => console.log(cart?.itemCount));
 await shop.checkout();                            // off to the hosted checkout
 
 formatPrice(product.variants[0].priceGross);      // "€ 12,50"
-imagesFor(product, chosen);                       // the gallery, the chosen variant's own image first
+imagesFor(product, chosen);                       // the gallery: the chosen variant's image and the shared ones
 viewFor(product, chosen);                         // its 3D view (MODEL or ORBIT), else the product's
 ```
 
