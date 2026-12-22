@@ -294,11 +294,6 @@ export interface components {
             vatCode: "HIGH" | "LOW" | "ZERO" | "EXEMPT";
             vatPercent?: number;
         };
-        SpinResponse: {
-            frames: components["schemas"]["ImageResponse"][];
-            /** Format: uuid */
-            variantId?: string;
-        };
         StartCheckoutResponse: {
             checkoutUrl: string;
             /** Format: date-time */
@@ -320,9 +315,9 @@ export interface components {
             images: components["schemas"]["ImageResponse"][];
             options: components["schemas"]["OptionResponse"][];
             slug: string;
-            spins: components["schemas"]["SpinResponse"][];
             title: string;
             variants: components["schemas"]["StorefrontVariantResponse"][];
+            views: components["schemas"]["ViewResponse"][];
         };
         StorefrontProductSummaryResponse: {
             available: boolean;
@@ -371,6 +366,26 @@ export interface components {
             productId: string;
             /** Format: int32 */
             stock?: number;
+        };
+        ViewFileResponse: {
+            contentType: string;
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            id: string;
+            url: string;
+            /** Format: int32 */
+            width: number;
+        };
+        ViewResponse: {
+            colour?: string;
+            /** Format: int32 */
+            columns?: number;
+            files: components["schemas"]["ViewFileResponse"][];
+            /** @enum {string} */
+            kind: "MODEL" | "ORBIT";
+            /** Format: uuid */
+            variantId?: string;
         };
     };
     responses: never;

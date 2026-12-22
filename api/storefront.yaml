@@ -516,18 +516,6 @@ components:
       - unitGross
       - variantId
       - vatCode
-    SpinResponse:
-      type: object
-      properties:
-        frames:
-          type: array
-          items:
-            $ref: "#/components/schemas/ImageResponse"
-        variantId:
-          type: string
-          format: uuid
-      required:
-      - frames
     StartCheckoutResponse:
       type: object
       properties:
@@ -579,25 +567,25 @@ components:
             $ref: "#/components/schemas/OptionResponse"
         slug:
           type: string
-        spins:
-          type: array
-          items:
-            $ref: "#/components/schemas/SpinResponse"
         title:
           type: string
         variants:
           type: array
           items:
             $ref: "#/components/schemas/StorefrontVariantResponse"
+        views:
+          type: array
+          items:
+            $ref: "#/components/schemas/ViewResponse"
       required:
       - categories
       - id
       - images
       - options
       - slug
-      - spins
       - title
       - variants
+      - views
     StorefrontProductSummaryResponse:
       type: object
       properties:
@@ -714,6 +702,51 @@ components:
       - id
       - priceGross
       - productId
+    ViewFileResponse:
+      type: object
+      properties:
+        contentType:
+          type: string
+        height:
+          type: integer
+          format: int32
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+        width:
+          type: integer
+          format: int32
+      required:
+      - contentType
+      - height
+      - id
+      - url
+      - width
+    ViewResponse:
+      type: object
+      properties:
+        colour:
+          type: string
+        columns:
+          type: integer
+          format: int32
+        files:
+          type: array
+          items:
+            $ref: "#/components/schemas/ViewFileResponse"
+        kind:
+          type: string
+          enum:
+          - MODEL
+          - ORBIT
+        variantId:
+          type: string
+          format: uuid
+      required:
+      - files
+      - kind
   securitySchemes:
     apiToken:
       bearerFormat: sk_…
