@@ -323,6 +323,7 @@ export interface components {
             spins: components["schemas"]["SpinResponse"][];
             title: string;
             variants: components["schemas"]["StorefrontVariantResponse"][];
+            views: components["schemas"]["ViewResponse"][];
         };
         StorefrontProductSummaryResponse: {
             available: boolean;
@@ -371,6 +372,26 @@ export interface components {
             productId: string;
             /** Format: int32 */
             stock?: number;
+        };
+        ViewFileResponse: {
+            contentType: string;
+            /** Format: int32 */
+            height: number;
+            /** Format: uuid */
+            id: string;
+            url: string;
+            /** Format: int32 */
+            width: number;
+        };
+        ViewResponse: {
+            colour?: string;
+            /** Format: int32 */
+            columns?: number;
+            files: components["schemas"]["ViewFileResponse"][];
+            /** @enum {string} */
+            kind: "MODEL" | "ORBIT";
+            /** Format: uuid */
+            variantId?: string;
         };
     };
     responses: never;
