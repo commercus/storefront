@@ -517,6 +517,32 @@ components:
       - unitGross
       - variantId
       - vatCode
+    ProductPropertyResponse:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - TEXT
+          - NUMBER
+        name:
+          type: string
+        number:
+          type: number
+        position:
+          type: integer
+          format: int32
+        unit:
+          type: string
+        values:
+          type: array
+          items:
+            type: string
+      required:
+      - kind
+      - name
+      - position
+      - values
     StartCheckoutResponse:
       type: object
       properties:
@@ -566,6 +592,10 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/OptionResponse"
+        properties:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductPropertyResponse"
         slug:
           type: string
         title:
@@ -583,6 +613,7 @@ components:
       - id
       - images
       - options
+      - properties
       - slug
       - title
       - variants
@@ -601,22 +632,37 @@ components:
           format: uuid
         image:
           $ref: "#/components/schemas/ImageResponse"
+        options:
+          type: array
+          items:
+            $ref: "#/components/schemas/OptionResponse"
         priceFrom:
           type: number
         priceTo:
           type: number
+        properties:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductPropertyResponse"
         slug:
           type: string
         title:
           type: string
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/StorefrontVariantSummaryResponse"
       required:
       - available
       - categories
       - id
+      - options
       - priceFrom
       - priceTo
+      - properties
       - slug
       - title
+      - variants
     StorefrontShopResponse:
       type: object
       properties:
@@ -675,6 +721,18 @@ components:
       - optionValues
       - priceGross
       - sku
+    StorefrontVariantSummaryResponse:
+      type: object
+      properties:
+        optionValues:
+          type: array
+          items:
+            type: string
+        priceGross:
+          type: number
+      required:
+      - optionValues
+      - priceGross
     UpdateCartItemRequest:
       type: object
       properties:

@@ -11,6 +11,7 @@ shop's built site, published to npm. Shops and agents depend on it, so its behav
   `npm run generate`. Never edit by hand. `npm run sync-api` fetches the current specs (from
   staging, which runs Commercus' main) first; `COMMERCUS_SPEC_URL` names another base URL, or a
   directory such as `api/` in a Commercus checkout.
+- `src/filters.ts`: the filters of a product list and the specifications; pure functions, no DOM.
 - `src/hooks/`: `core.ts` holds the hooks once, against `useState` and `useEffect`; `preact.ts` and
   `react.ts` only pass those in.
 - `src/elements/`: web components for sites without a framework.

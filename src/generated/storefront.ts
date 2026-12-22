@@ -294,6 +294,16 @@ export interface components {
             vatCode: "HIGH" | "LOW" | "ZERO" | "EXEMPT";
             vatPercent?: number;
         };
+        ProductPropertyResponse: {
+            /** @enum {string} */
+            kind: "TEXT" | "NUMBER";
+            name: string;
+            number?: number;
+            /** Format: int32 */
+            position: number;
+            unit?: string;
+            values: string[];
+        };
         StartCheckoutResponse: {
             checkoutUrl: string;
             /** Format: date-time */
@@ -314,6 +324,7 @@ export interface components {
             id: string;
             images: components["schemas"]["ImageResponse"][];
             options: components["schemas"]["OptionResponse"][];
+            properties: components["schemas"]["ProductPropertyResponse"][];
             slug: string;
             title: string;
             variants: components["schemas"]["StorefrontVariantResponse"][];
@@ -325,10 +336,13 @@ export interface components {
             /** Format: uuid */
             id: string;
             image?: components["schemas"]["ImageResponse"];
+            options: components["schemas"]["OptionResponse"][];
             priceFrom: number;
             priceTo: number;
+            properties: components["schemas"]["ProductPropertyResponse"][];
             slug: string;
             title: string;
+            variants: components["schemas"]["StorefrontVariantSummaryResponse"][];
         };
         StorefrontShopResponse: {
             accentColor?: string;
@@ -353,6 +367,10 @@ export interface components {
             /** Format: int32 */
             stock?: number;
             title?: string;
+        };
+        StorefrontVariantSummaryResponse: {
+            optionValues: string[];
+            priceGross: number;
         };
         UpdateCartItemRequest: {
             /** Format: int32 */

@@ -19,7 +19,7 @@ npm install @commercus/storefront
 ## The client
 
 ```ts
-import { createStorefront, formatPrice, imagesFor, viewFor } from "@commercus/storefront";
+import { createStorefront, formatPrice, imagesFor, specsFor, viewFor } from "@commercus/storefront";
 
 const shop = createStorefront();                 // in the browser: the page's own domain
 
@@ -34,7 +34,26 @@ await shop.checkout();                            // off to the hosted checkout
 formatPrice(product.variants[0].priceGross);      // "€ 12,50"
 imagesFor(product, chosen);                       // the gallery: the chosen variant's image and the shared ones
 viewFor(product, chosen);                         // its 3D view (MODEL or ORBIT), else the product's
+specsFor(product, chosen);                        // [{ name: "Inhoud", value: "1,5 liter" }, { name: "Kleur", value: "Rood" }]
 ```
+
+### Filters
+
+`products()` gives the whole list, and the browser filters it: on the price, on the shop's properties
+(Schaal, Inhoud) and on the options (Kleur).
+
+```ts
+import { facetsFor, filterProducts, selectionFrom, selectionTo } from "@commercus/storefront";
+
+const selection = selectionFrom(new URLSearchParams(location.search), products); // ?kleur=goud&prijs=10..25
+facetsFor(products, selection);                   // the filters to show: checkboxes with counts, and ranges
+filterProducts(products, selection);              // what is left
+selectionTo({ kleur: ["goud"], prijs: { max: 20 } }, products); // the address for another selection
+```
+
+A `Selection` has, per filter's `key`, the values of which one will do, or a range. A filter that would not
+help (one value, or no value that two products share) is not there. A colour, a size and a price must come
+together in one variant.
 
 At build time or on a server there is no page to be relative to: name the shop's domain, and keep
 the cart out of it.
