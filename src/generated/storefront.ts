@@ -148,7 +148,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The products for sale, by title; optionally those in one category */
+        /** The products for sale, by title, without the hidden ones; optionally those in one category */
         get: operations["storefrontListProducts"];
         put?: never;
         post?: never;
@@ -165,7 +165,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A product for sale, by its slug */
+        /** A product for sale, by its slug; also a hidden one */
         get: operations["storefrontGetProduct"];
         put?: never;
         post?: never;
@@ -326,6 +326,7 @@ export interface components {
             id: string;
             image?: components["schemas"]["ImageResponse"];
             priceFrom: number;
+            priceTo: number;
             slug: string;
             title: string;
         };

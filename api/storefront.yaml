@@ -250,7 +250,8 @@ paths:
                 items:
                   $ref: "#/components/schemas/StorefrontProductSummaryResponse"
           description: OK
-      summary: "The products for sale, by title; optionally those in one category"
+      summary: "The products for sale, by title, without the hidden ones; optionally\
+        \ those in one category"
       tags:
       - Catalog
   /api/v1/storefront/products/{slug}:
@@ -269,7 +270,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/StorefrontProductResponse"
           description: OK
-      summary: "A product for sale, by its slug"
+      summary: "A product for sale, by its slug; also a hidden one"
       tags:
       - Catalog
   /api/v1/storefront/shop:
@@ -602,6 +603,8 @@ components:
           $ref: "#/components/schemas/ImageResponse"
         priceFrom:
           type: number
+        priceTo:
+          type: number
         slug:
           type: string
         title:
@@ -611,6 +614,7 @@ components:
       - categories
       - id
       - priceFrom
+      - priceTo
       - slug
       - title
     StorefrontShopResponse:
