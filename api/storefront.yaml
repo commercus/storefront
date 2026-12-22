@@ -516,18 +516,6 @@ components:
       - unitGross
       - variantId
       - vatCode
-    SpinResponse:
-      type: object
-      properties:
-        frames:
-          type: array
-          items:
-            $ref: "#/components/schemas/ImageResponse"
-        variantId:
-          type: string
-          format: uuid
-      required:
-      - frames
     StartCheckoutResponse:
       type: object
       properties:
@@ -579,10 +567,6 @@ components:
             $ref: "#/components/schemas/OptionResponse"
         slug:
           type: string
-        spins:
-          type: array
-          items:
-            $ref: "#/components/schemas/SpinResponse"
         title:
           type: string
         variants:
@@ -599,7 +583,6 @@ components:
       - images
       - options
       - slug
-      - spins
       - title
       - variants
       - views

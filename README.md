@@ -19,7 +19,7 @@ npm install @commercus/storefront
 ## The client
 
 ```ts
-import { createStorefront, formatPrice, imagesFor, spinFor } from "@commercus/storefront";
+import { createStorefront, formatPrice, imagesFor, viewFor } from "@commercus/storefront";
 
 const shop = createStorefront();                 // in the browser: the page's own domain
 
@@ -33,7 +33,7 @@ await shop.checkout();                            // off to the hosted checkout
 
 formatPrice(product.variants[0].priceGross);      // "€ 12,50"
 imagesFor(product, chosen);                       // the gallery, the chosen variant's own image first
-spinFor(product, chosen)?.frames;                 // its 360° view, else the product's, in turning order
+viewFor(product, chosen);                         // its 3D view (MODEL or ORBIT), else the product's
 ```
 
 At build time or on a server there is no page to be relative to: name the shop's domain, and keep

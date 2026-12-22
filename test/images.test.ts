@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { imagesFor, type Product, spinFor, type Variant, viewFor } from "../src/index.js";
+import { imagesFor, type Product, type Variant, viewFor } from "../src/index.js";
 
 const image = (id: string) => ({ id, url: `https://cdn.test/${id}.webp`, width: 2000, height: 2000, alt: id });
 const variant = (id: string, imageId?: string) =>
@@ -9,7 +9,6 @@ const product = {
   title: "Vaas",
   images: [image("wit"), image("zwart"), image("grijs")],
   variants: [variant("wit", "wit"), variant("zwart", "zwart"), variant("grijs")],
-  spins: [],
   views: [],
 } as unknown as Product;
 
@@ -22,28 +21,6 @@ describe("a product's images for a variant", () => {
     expect(imagesFor(product).map((i) => i.id)).toEqual(["wit", "zwart", "grijs"]);
     expect(imagesFor(product, product.variants[2]).map((i) => i.id)).toEqual(["wit", "zwart", "grijs"]);
     expect(imagesFor(product, variant("x", "gone")).map((i) => i.id)).toEqual(["wit", "zwart", "grijs"]);
-  });
-});
-
-describe("a product's 360° view for a variant", () => {
-  const spin = (variantId: string | null) => ({ variantId, frames: [image(`${variantId ?? "all"}-1`)] });
-  const spun = { ...product, spins: [spin("zwart"), spin(null)] } as unknown as Product;
-
-  it("is the variant's own, else the product's", () => {
-    expect(spinFor(spun, spun.variants[1])?.variantId).toBe("zwart");
-    expect(spinFor(spun, spun.variants[0])?.variantId).toBeNull();
-    expect(spinFor(spun)?.variantId).toBeNull();
-  });
-
-  it("is none for a product from an API without views", () => {
-    const { spins: _, ...older } = product as Product & { spins: unknown };
-    expect(spinFor(older as unknown as Product, product.variants[0])).toBeUndefined();
-  });
-
-  it("is none when the product has none, or only another variant's", () => {
-    expect(spinFor(product, product.variants[0])).toBeUndefined();
-    const other = { ...product, spins: [spin("zwart")] } as unknown as Product;
-    expect(spinFor(other, other.variants[0])).toBeUndefined();
   });
 });
 

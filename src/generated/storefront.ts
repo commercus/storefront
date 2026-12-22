@@ -294,11 +294,6 @@ export interface components {
             vatCode: "HIGH" | "LOW" | "ZERO" | "EXEMPT";
             vatPercent?: number;
         };
-        SpinResponse: {
-            frames: components["schemas"]["ImageResponse"][];
-            /** Format: uuid */
-            variantId?: string;
-        };
         StartCheckoutResponse: {
             checkoutUrl: string;
             /** Format: date-time */
@@ -320,7 +315,6 @@ export interface components {
             images: components["schemas"]["ImageResponse"][];
             options: components["schemas"]["OptionResponse"][];
             slug: string;
-            spins: components["schemas"]["SpinResponse"][];
             title: string;
             variants: components["schemas"]["StorefrontVariantResponse"][];
             views: components["schemas"]["ViewResponse"][];
