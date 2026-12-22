@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+### Minor Changes
+
+- b22a45f: A product in a list has a highest price too: `ProductSummary.priceTo`, above `priceFrom` only when its variants' prices differ, so a card can say "vanaf" only then. An older Commercus leaves it out. Hidden products are in no list; `product(slug)` gives them as any other.
+
 ## 0.6.0
 
 ### Minor Changes
