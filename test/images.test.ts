@@ -13,14 +13,27 @@ const product = {
 } as unknown as Product;
 
 describe("a product's images for a variant", () => {
-  it("puts the chosen variant's own image first, the others in order", () => {
-    expect(imagesFor(product, product.variants[1]).map((i) => i.id)).toEqual(["zwart", "wit", "grijs"]);
+  const ids = (p: Product, v?: Variant) => imagesFor(p, v).map((i) => i.id);
+
+  it("is the variant's own image, then those of no variant, without the other variants'", () => {
+    expect(ids(product, product.variants[0])).toEqual(["wit", "grijs"]);
+    expect(ids(product, product.variants[1])).toEqual(["zwart", "grijs"]);
   });
 
-  it("keeps the product's order without a variant, or one without an image of its own", () => {
-    expect(imagesFor(product).map((i) => i.id)).toEqual(["wit", "zwart", "grijs"]);
-    expect(imagesFor(product, product.variants[2]).map((i) => i.id)).toEqual(["wit", "zwart", "grijs"]);
-    expect(imagesFor(product, variant("x", "gone")).map((i) => i.id)).toEqual(["wit", "zwart", "grijs"]);
+  it("is the images of no variant for a variant without an image of its own", () => {
+    expect(ids(product, product.variants[2])).toEqual(["grijs"]);
+    expect(ids(product, variant("x", "gone"))).toEqual(["grijs"]);
+  });
+
+  it("keeps an image that several variants share, such as one colour in two sizes", () => {
+    const sizes = { ...product, variants: [variant("s", "wit"), variant("m", "wit"), variant("zwart", "zwart")] };
+    expect(ids(sizes, sizes.variants[1])).toEqual(["wit", "grijs"]);
+  });
+
+  it("is all images without a variant, or when nothing else is left", () => {
+    expect(ids(product)).toEqual(["wit", "zwart", "grijs"]);
+    const every = { ...product, images: [image("wit"), image("zwart")] };
+    expect(ids(every, every.variants[2])).toEqual(["wit", "zwart"]);
   });
 });
 

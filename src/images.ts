@@ -1,13 +1,18 @@
 import type { Product, ProductImage, ProductView, Variant } from "./types.js";
 
 /**
- * A product's images for a gallery, the chosen [variant]'s own image first (its `imageId`, set in the
- * Commercus admin), then the others in the product's order. Without a variant, or one without an
- * image of its own, the product's images as they are.
+ * A product's images for a gallery: the chosen [variant]'s own image first (its `imageId`, set in the
+ * Commercus admin), then those of no variant in particular, in the product's order. The other
+ * variants' images are left out: they show what was not chosen. All of the product's images without a
+ * variant, or when that would leave none.
  */
 export function imagesFor(product: Product, variant?: Variant | null): ProductImage[] {
-  const own = variant?.imageId ? product.images.find((image) => image.id === variant.imageId) : undefined;
-  return own ? [own, ...product.images.filter((image) => image !== own)] : product.images;
+  if (!variant) return product.images;
+  const own = product.images.find((image) => image.id === variant.imageId);
+  const ofVariants = new Set(product.variants.map((v) => v.imageId));
+  const shared = product.images.filter((image) => !ofVariants.has(image.id));
+  const images = own ? [own, ...shared] : shared;
+  return images.length > 0 ? images : product.images;
 }
 
 /**
