@@ -803,6 +803,8 @@ components:
           enum:
           - MODEL
           - ORBIT
+        still:
+          $ref: "#/components/schemas/ImageResponse"
         variantId:
           type: string
           format: uuid

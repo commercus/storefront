@@ -403,6 +403,7 @@ export interface components {
             files: components["schemas"]["ViewFileResponse"][];
             /** @enum {string} */
             kind: "MODEL" | "ORBIT";
+            still?: components["schemas"]["ImageResponse"];
             /** Format: uuid */
             variantId?: string;
         };

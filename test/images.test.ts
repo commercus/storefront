@@ -53,6 +53,14 @@ describe("a product's 3D view for a variant", () => {
     expect(viewFor(shown)?.variantId).toBeNull();
   });
 
+  it("comes with its still, when the API gives one", () => {
+    const still = image("still");
+    const withStill = { ...product, views: [{ ...model(null, null), still }] } as unknown as Product;
+    expect(viewFor(withStill, withStill.variants[0])?.still?.url).toBe(still.url);
+    expect(imagesFor({ ...withStill, images: [] }, withStill.variants[0])).toEqual([]);
+    expect(viewFor(shown)?.still).toBeUndefined();
+  });
+
   it("is none for a product from an API without views, or without any", () => {
     const { views: _, ...older } = product as Product & { views: unknown };
     expect(viewFor(older as unknown as Product, product.variants[0])).toBeUndefined();
